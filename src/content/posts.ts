@@ -6,6 +6,106 @@ import type { Post } from "@/lib/blog";
  */
 export const posts: Post[] = [
   {
+    slug: "rooms-in-shared-flats",
+    title: "New: rooms in shared flats",
+    date: "2026-11-28",
+    tag: "Product",
+    summary: "You can now list or find one room in a shared flat, with rent per person and a clear picture of who lives there before you write to anyone.",
+    keyPoints: [
+      "List a private room or a shared room, with rent and deposit per person.",
+      "See how many people live there, and whether they are women, men or both, before you write.",
+      "A current tenant can post a room, after confirming the owner allows it and the others know.",
+      "A shared home where men live cannot send an invitation to a search marked Women.",
+      "The Terms and Privacy Policy changed. You will be asked to agree once at your next sign-in.",
+    ],
+    sections: [
+      {
+        id: "what-is-new",
+        heading: "What is new",
+        body: [
+          { type: "p", text: "Not everyone needs a whole flat. Sometimes one room is enough, and sometimes a flat has **one empty spot** to fill." },
+          { type: "p", text: "A listing can now be a **whole home**, a **private room** or a **shared room**. For rooms, the rent and the deposit are shown **per person**. On the browse page, you can filter by the kind you want." },
+        ],
+      },
+      {
+        id: "before-you-write",
+        heading: "Know who you would live with",
+        body: [
+          { type: "p", text: "Every room page shows these before the house rules:" },
+          { type: "list", items: [
+            "How many spots are free",
+            "How many people live there now",
+            "Whether they are women, men or both",
+            "Whether they study or work",
+            "Whether the room locks and the bathroom is shared",
+            "Whether the owner lives in the same building",
+          ] },
+          { type: "callout", text: "We do not ask for residents’ names, ages or photos. Please do not add them anywhere in a listing." },
+        ],
+      },
+      {
+        id: "safety-rules",
+        heading: "Safety rules built in",
+        body: [
+          { type: "list", items: [
+            "A women-only room is refused if the poster says men live in the home. Men-only works the same way.",
+            "Invitations only reach people whose search asks for that kind of home.",
+            "A home where men live cannot invite a search marked Women. Women can still choose to write to it.",
+            "A posted listing cannot switch between a whole home and a room.",
+            "A report of impersonation, or of a private or morphed image, pauses the reported home or search at once.",
+          ] },
+          { type: "p", text: "Phone numbers, emails and the exact address still stay hidden until a request is accepted." },
+        ],
+      },
+      {
+        id: "posting-a-room",
+        heading: "Posting a room",
+        body: [
+          { type: "p", text: "The owner can post a room, and so can a **current tenant looking for a flatmate**. Everyone posting a room confirms that the owner allows it and that the people living there know about the listing." },
+          { type: "p", text: "A request goes only to the person who posted. **We do not check** that the others agree, or that the details about them are true. Meet them before you decide, and never pay before you have seen the home." },
+        ],
+      },
+      {
+        id: "finding-a-room",
+        heading: "Finding a room",
+        body: [
+          { type: "p", text: "When you post or edit a search, choose what you are **looking for**. You can pick more than one. Your budget is the most you can pay each month for everyone in your search together." },
+          { type: "callout", text: "Searches made before this change stay set to whole home. Edit your search if you want to see how rooms fit." },
+        ],
+      },
+      {
+        id: "terms-update",
+        heading: "Terms of Use: what we added",
+        body: [
+          { type: "list", items: [
+            "Flatshares can state rules on chores, groceries, sleep and the shared kitchen, and a gender preference for flatmates.",
+            "The ban on screening by religion, caste, community, surname or origin covers flatmate searches too.",
+            "If you share a home you rent, you are responsible for having the right to do so, such as the owner’s NOC.",
+            "Cameras and recording devices are banned everywhere inside a home. Outside cameras must be listed.",
+            "Only the owner, or a current tenant looking for a flatmate, can post. Brokers and agents are banned.",
+            "Check a flatmate’s background yourself, and complete police tenant verification.",
+            "Flatmates matched here follow the same steps for settling a rule dispute.",
+          ] },
+          { type: "p", text: "We also set out more clearly what Gharmatch is and is not responsible for, and what happens when someone breaks the rules. We will send a short reminder of this at least every three months." },
+          { type: "p", text: "Response times are shorter. Impersonation or private images: removed or disabled within **2 hours**. General complaints: resolved within **7 days**. The Terms list every time limit." },
+        ],
+      },
+      {
+        id: "privacy-update",
+        heading: "Privacy Policy: what we added",
+        body: [
+          { type: "list", items: [
+            "Flatmate preferences and chore or lifestyle expectations that you write are part of your listing or search.",
+            "The saved copy of agreed rules includes flatmate details.",
+            "It lists room details we collect, such as who lives there, and the kinds of home you search for.",
+            "Women’s and mixed searches get the same care for rooms in a flatshare. A trust card appears only after the tenant sends a request.",
+          ] },
+          { type: "callout", text: "Because both documents changed, you will be asked to agree once more the next time you sign in." },
+        ],
+      },
+    ],
+  },
+  {
     slug: "maintenance-break-14-november",
     title: "Maintenance break on 14 November: what we changed",
     date: "2026-11-14",

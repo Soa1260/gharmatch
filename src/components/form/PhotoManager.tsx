@@ -107,7 +107,7 @@ export function PhotoManager({ listingId, initial, enabled }: { listingId: strin
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.url} alt={`Photo ${i + 1}`} className="size-full object-cover" />
-              {i === 0 ? <span className="absolute left-2 top-2 rounded-md bg-lamp px-2 py-1 font-mono text-[10px] uppercase text-void">Cover</span> : null}
+              {i === 0 ? <span className="absolute left-2 top-2 rounded-md bg-lamp px-2 py-1 font-mono text-xs uppercase text-void">Cover</span> : null}
               <div className="absolute inset-x-0 bottom-0 flex justify-between gap-2 bg-gradient-to-t from-void/90 to-transparent p-2 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                 {i > 0 ? <button type="button" onClick={() => cover(p.id)} className="rounded-full bg-text px-3 py-1 text-xs text-void">Make cover</button> : <span />}
                 <button type="button" onClick={() => remove(p.id)} className="rounded-full border border-danger/60 px-3 py-1 text-xs text-danger">Remove</button>

@@ -172,13 +172,13 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
         <Field label="What does the building have?" hint="Tick only what is true today. Tenants see these as “Declared by landlord”. A tick does not make a home safe, and only an inspection by our team can show “Verified”.">
           <Pills name="securityFeatures" label="Safety items" multiple options={opts(label.security)} defaultValue={initial?.securityFeatures ?? []} error={e.securityFeatures} />
         </Field>
-        <TextInput name="cctvLocations" label="If you ticked CCTV: where are the cameras" hint="Common areas only, for example: main gate, parking, lift lobby." maxLength={200} defaultValue={initial?.cctvLocations ?? undefined} error={e.cctvLocations} />
+        <TextInput name="cctvLocations" label="If you ticked CCTV: where are the cameras and what do they see" hint="Outside the home only, for example: main gate, outdoor parking, a camera facing out from the front door." maxLength={200} defaultValue={initial?.cctvLocations ?? undefined} error={e.cctvLocations} />
         <TextInput name="cctvAccess" label="If you ticked CCTV: who can see the recordings" hint="For example: society committee only, kept for 30 days." maxLength={200} defaultValue={initial?.cctvAccess ?? undefined} error={e.cctvAccess} />
-        <Pills name="noPrivateCameras" label="There are no cameras in any bedroom, bathroom or other private space" options={yesNo} defaultValue={["no"]} error={e.noPrivateCameras} />
+        <Pills name="noPrivateCameras" label="There are no cameras, microphones or recording sensors anywhere inside the home, including bedrooms, bathrooms, living rooms, kitchens and indoor corridors" options={yesNo} defaultValue={["no"]} error={e.noPrivateCameras} />
       </Section>
 
       <Section n="06" title="Who is posting">
-        <Pills key={`postedBy-${kind}`} name="postedBy" label="You are posting this home as" options={postedByOptions} defaultValue={[postedByOptions.some((o) => o.value === initial?.postedBy) ? initial!.postedBy : "OWNER"]} error={e.postedBy} />
+        <Pills key={`postedBy-${kind}`} name="postedBy" label="You are posting this home as" options={postedByOptions} defaultValue={postedByOptions.some((o) => o.value === initial?.postedBy) ? [initial!.postedBy] : initial ? [] : ["OWNER"]} error={e.postedBy} />
         <Pills
           name="declareAuthorised"
           label="I own this home or the owner has authorised me to let it, and I will not take any fee, commission or token money from tenants"
@@ -194,7 +194,7 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
             defaultValue={[initial?.residentsDeclared ? "yes" : "no"]}
           />
         ) : null}
-        <p className="max-w-lg text-sm text-faint">Gharmatch is not for brokers. Tenants can report a listing that asks for a fee, and listings that do are removed.</p>
+        <p className="max-w-lg text-sm text-faint">Only the property owner, or a current tenant looking for a flatmate, may post. Gharmatch is not for brokers or agents. Tenants can report a listing that asks for a fee, and listings that do are removed.</p>
       </Section>
 
       <Section n="07" title="Who can write to you">

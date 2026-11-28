@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Slider } from "@/components/listing/Slider";
 import { MatchPanel } from "@/components/listing/MatchPanel";
+import { MatchJump } from "@/components/listing/MatchJump";
 import { ReportButton } from "@/components/listing/ReportButton";
 import { VisitTools } from "@/components/listing/VisitTools";
 import { LivingDisclosures } from "@/components/listing/LivingDisclosures";
@@ -113,7 +114,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           <p className="mt-8 max-w-2xl whitespace-pre-line text-[17px] leading-relaxed text-soft">{l.description}</p>
           <p className="mt-6 text-sm text-faint">
             {pick(label.postedByPublic, l.postedBy)}.
-            {l.postedBy === "AGENT" || l.postedBy === "FLATMATE" ? " No fee or commission is allowed. Never pay anyone before you have seen the home, and report a request for money." : ""}
+            {l.postedBy !== "OWNER" ? " No fee or commission is allowed. Never pay anyone before you have seen the home, and report a request for money." : ""}
           </p>
 
           {shared ? (
@@ -184,10 +185,11 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           <div className="mt-10"><ReportButton targetType="LISTING" targetId={l.id} /></div>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+        <aside id="match" className="scroll-mt-24 lg:sticky lg:top-24 lg:self-start">
           {sample ? <p className="rounded-2xl border border-line p-6 text-sm text-soft">Matching is shown here on real listings.</p> : <MatchPanel listingId={l.id} slug={l.slug} questions={l.screeningQuestions} requestsFrom={l.requestsFrom} />}
         </aside>
       </div>
+      <MatchJump targetId="match" price={inr(l.rent)} unit={shared ? "per person, per month" : "per month"} />
     </main>
   );
 }

@@ -6,7 +6,7 @@ import { visitShareText } from "@/lib/safety";
 const CHECKLIST = [
   "Someone I trust knows the address and the time",
   "I am going in daylight, or with a person",
-  "I met the owner or agent at the gate first",
+  "I met the owner or current tenant at the gate first",
   "I checked the entry, the lane and the stairs",
   "I have not paid or promised any money",
   "I know where the exit is and my phone is charged",
@@ -77,7 +77,7 @@ export function VisitTools({ title, area, slug }: { title: string; area: string;
         <ul className="space-y-2">
           {CHECKLIST.map((item, i) => (
             <li key={item}>
-              <label className="flex cursor-pointer items-start gap-3 py-1.5 text-sm text-soft">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm text-soft">
                 <input
                   type="checkbox"
                   checked={done[i]}

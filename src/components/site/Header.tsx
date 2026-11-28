@@ -38,6 +38,24 @@ export function Header() {
     };
   }, [pathname]);
 
+  // While the phone menu is open the page behind it stays put. Escape, or widening the window, closes the menu.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onWide = () => wide.matches && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    wide.addEventListener("change", onWide);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      root.style.overflow = before;
+      wide.removeEventListener("change", onWide);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   const accountLink = signedIn ? { href: "/dashboard", label: "Dashboard" } : { href: "/signin", label: "Sign in" };
 
   return (
@@ -47,7 +65,7 @@ export function Header() {
           <LogoMark size={30} />
           <span>gharmatch<span className="text-lamp">.</span></span>
         </Link>
-        <ul className="hidden items-center gap-8 text-sm text-soft md:flex">
+        <ul className="hidden items-center gap-8 text-sm text-soft lg:flex">
           {links.map((l) => (
             <li key={l.href}>
               <Link href={l.href} className="transition-colors hover:text-text">{l.label}</Link>
@@ -74,7 +92,7 @@ export function Header() {
             aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((o) => !o)}
-            className="grid size-10 place-items-center rounded-full border border-line md:hidden"
+            className="grid size-10 place-items-center rounded-full border border-line lg:hidden"
           >
             <span className="font-mono text-xs">{open ? "×" : "☰"}</span>
           </button>
@@ -86,7 +104,7 @@ export function Header() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0, transition: { duration: duration.base, ease: ease.out } }}
             exit={{ opacity: 0, transition: { duration: duration.quick } }}
-            className="border-t border-line bg-void px-6 pb-8 pt-4 md:hidden"
+            className="h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-line bg-void px-6 pb-8 pt-4 lg:hidden"
           >
             <ul className="space-y-1">
               {[...links, ...(signedIn === null ? [] : [accountLink]), { href: "/help", label: "Need help now" }].map((l) => (

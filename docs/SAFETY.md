@@ -21,7 +21,7 @@ Last reviewed against the code: 8 Nov 2026.
 ### Property safety assessment
 - 13 items (main door, locks, windows, balcony, entrance, CCTV, lighting, visitor management, intercom, emergency exits, fire safety, parking, building access). Each shows one of three statuses: Verified by platform, Declared by landlord, Not available / not verified.
 - "Verified by platform" appears only if an admin recorded an inspection with a date and ticked that item. No inspection, no verified item and no inspection line.
-- CCTV declared means camera locations and who sees recordings are required, plus a confirmation that there are no cameras in bedrooms, bathrooms or private spaces. Reports exist for hidden cameras.
+- CCTV declared means camera locations and who sees recordings are required, plus a confirmation that there are no cameras or recording devices anywhere inside the home. Only outside cameras are allowed. Reports exist for hidden cameras.
 - Disclosures: who else lives here, owner on site, duplicate keys, when the owner may enter and the notice required, visitors.
 
 ### Three separate indicators (never merged)
@@ -32,7 +32,7 @@ Last reviewed against the code: 8 Nov 2026.
 - There is no "Verified landlord" or "safe property" label anywhere.
 
 ### Incidents
-- Eleven categories including physical threat or stalking, unauthorized entry, hidden cameras, suspicious representative, financial fraud and occupancy violation.
+- Report categories include impersonation or private images, physical threat or stalking, unauthorized entry, hidden cameras, suspicious representative, financial fraud and occupancy violation.
 - Severity: critical and high reports pause the listing at once as a precaution (a hold, not a finding). Medium pauses on two different reporters.
 - Reports record the time of the incident, a saved copy of the reported item and the reporter's messages with it, and cannot be erased by editing or deleting.
 - Status flow Open, Under review, Actioned or Dismissed, each with a recorded reason, audit log, and a plain email to the reporter without details.

@@ -11,7 +11,7 @@ const MAX_OPEN_PER_INTEREST = 3;
 export const CHECK_IN_EARLY_MS = 2 * HOUR;
 export const CHECK_IN_LATE_MS = 6 * HOUR;
 
-export const REPRESENTATIVE_ROLES = ["OWNER", "FAMILY_MEMBER", "AGENT", "CARETAKER"] as const;
+export const REPRESENTATIVE_ROLES = ["OWNER", "CURRENT_TENANT", "FAMILY_MEMBER", "CARETAKER"] as const;
 
 const proposeSchema = z.object({
   scheduledAt: z.coerce.date(),

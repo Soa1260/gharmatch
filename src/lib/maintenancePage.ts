@@ -38,7 +38,7 @@ export const maintenanceHtml = `<!doctype html>
 <meta http-equiv="refresh" content="120">
 <title>Back soon | Gharmatch</title>
 <style>
-  :root { --void:#060709; --surface:#0d0f12; --line:#20242a; --text:#eef0f2; --soft:#a3a9b1; --faint:#6c727b; --lamp:#f0b56e; }
+  :root { --void:#060709; --surface:#0d0f12; --line:#20242a; --text:#eef0f2; --soft:#a3a9b1; --faint:#7e858f; --lamp:#f0b56e; }
   * { box-sizing: border-box; }
   html { background: var(--void); color: var(--text); }
   body {

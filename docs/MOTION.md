@@ -14,6 +14,8 @@ All values live in `src/lib/motion.ts`. Components import from there. No compone
 | `stagger` | 0.07 s | Gap between siblings entering |
 
 ## Patterns
+0. **Top-of-page entrance**: the CSS class `rise` in `globals.css` (home headline, listing cards). It does not wait for
+   scripts, so the first screen is never blank. Do not give first-screen content a hidden `initial` state.
 1. **Reveal on scroll**: `Reveal` and `Stagger/Item`. Fade up 18 px, once, when 12 percent inside the viewport.
 2. **Shared-layout pill**: `Chips`. The selected background slides between options.
 3. **Magnetic button**: `Button` leans toward a mouse pointer by at most about 12 percent. Touch is ignored.

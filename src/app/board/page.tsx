@@ -58,7 +58,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
           <li key={r.id} className="rounded-2xl border border-line bg-surface p-6">
             <div className="flex items-center justify-between">
               <p className="font-display text-xl font-semibold tracking-tight">{r.displayName}</p>
-              <span className="rounded-md border border-line px-2 py-1 font-mono text-[11px] uppercase text-faint">{r.group.toLowerCase()}</span>
+              <span className="rounded-md border border-line px-2 py-1 font-mono text-xs uppercase text-faint">{r.group.toLowerCase()}</span>
             </div>
             <p className="mt-3 font-mono text-sm">{r.budgetBand}</p>
             <p className="mt-1 text-sm text-faint">{r.areas.join(", ")} · from {r.moveInMonth}</p>

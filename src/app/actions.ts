@@ -2,9 +2,12 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { ZodError } from "zod";
 import { blockUser, clearTrustedContact, fileReport, saveProfile, saveTrustedContact, unblockById } from "@/server/account";
 import { getDb } from "@/server/db";
+import { getNotifier } from "@/server/notify";
+import { sendReportAlerts } from "@/server/reportAlerts";
 import { AppError } from "@/server/errors";
 import { blockFromInterest, respondToInterest, sendInterest, inviteTenant, withdrawInterest } from "@/server/interests";
 import { confirmStillAvailable, createListing, setListingStatus, updateListing } from "@/server/listings";
@@ -204,6 +207,8 @@ export async function listingStatusAction(f: FormData) {
   if (str(f, "confirm") === "yes") await confirmStillAvailable(getDb(), actor, id).catch(() => undefined);
   else await setListingStatus(getDb(), actor, id, status).catch(() => undefined);
   revalidateTag("listings", "max");
+  // A paused or deleted home must leave its cached public page at once.
+  revalidatePath("/listings/[slug]", "page");
   revalidatePath("/dashboard");
 }
 
@@ -216,11 +221,16 @@ export async function requirementStatusAction(f: FormData) {
 
 export async function reportAction(_: FormState, f: FormData): Promise<FormState> {
   try {
-    await fileReport(getDb(), limiter(), await currentActor(), {
+    const actor = await currentActor();
+    const filed = await fileReport(getDb(), limiter(), actor, {
       targetType: str(f, "targetType"), targetId: str(f, "targetId"), category: str(f, "category"),
       details: str(f, "details") || undefined,
       incidentAt: str(f, "incidentAt") || undefined,
     });
+    // Listing pages are cached for an hour. Anything just paused must leave the public page now, not later.
+    if (filed.held) revalidatePath("/listings/[slug]", "page");
+    // The report is already saved and any hold applied. Emails go out after the reply, so a slow mail service delays nobody.
+    after(() => sendReportAlerts(getDb(), getNotifier(), filed, actor!.id));
   } catch (e) {
     return toState(e);
   }

@@ -30,7 +30,7 @@ export function MatchRing({ score, size = 96, label = true }: { score: number; s
       </svg>
       <div className="absolute text-center leading-none">
         <m.span className="text-2xl font-light tracking-tight">{text}</m.span>
-        {label ? <span className="mt-1 block text-[10px] uppercase tracking-[0.14em] text-faint">match</span> : null}
+        {label ? <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-faint">match</span> : null}
       </div>
     </div>
   );

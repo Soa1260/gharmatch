@@ -99,8 +99,10 @@ export async function fileReport(db: Db, limiter: RateLimiter, actor: Actor | nu
   const severity = REPORT_SEVERITY[input.category];
   const urgent = severity !== "MEDIUM";
   const snapshot = await buildSnapshot(db, user.id, input.targetType, input.targetId);
+  let id: string;
   try {
-    await db.report.create({
+    ({ id } = await db.report.create({
+      select: { id: true },
       data: {
         reporterId: user.id,
         targetType: input.targetType,
@@ -113,16 +115,22 @@ export async function fileReport(db: Db, limiter: RateLimiter, actor: Actor | nu
         severity,
         snapshot,
       },
-    });
+    }));
   } catch (e) {
     if (isUniqueViolation(e)) throw new AppError("CONFLICT", "You have already reported this. We are looking into it.");
     throw e;
   }
 
-  if (input.targetType === "USER") return;
+  const held = await holdIfNeeded(db, user.id, input, urgent);
+  return { id, category: input.category, severity, targetType: input.targetType, held };
+}
+
+/** Pauses the reported listing or search while a person looks at it, where the rules above call for that. True if it did. */
+async function holdIfNeeded(db: Db, reporterId: string, input: { targetType: "LISTING" | "REQUIREMENT" | "USER"; targetId: string }, urgent: boolean) {
+  if (input.targetType === "USER") return false;
   const since = new Date(Date.now() - 30 * 86_400_000);
-  const dismissed = await db.report.count({ where: { reporterId: user.id, status: "DISMISSED", createdAt: { gte: since } } });
-  if (dismissed >= DISMISSED_REPORT_LIMIT) return;
+  const dismissed = await db.report.count({ where: { reporterId, status: "DISMISSED", createdAt: { gte: since } } });
+  if (dismissed >= DISMISSED_REPORT_LIMIT) return false;
 
   const open = await db.report.findMany({
     where: { targetType: input.targetType, targetId: input.targetId, status: { in: ["OPEN", "UNDER_REVIEW"] } },
@@ -135,5 +143,7 @@ export async function fileReport(db: Db, limiter: RateLimiter, actor: Actor | nu
     if (input.targetType === "LISTING") await db.listing.updateMany({ where: { id: input.targetId }, data: hold });
     else await db.requirement.updateMany({ where: { id: input.targetId }, data: hold });
     await db.event.create({ data: { name: "auto_paused" } });
+    return true;
   }
+  return false;
 }

@@ -45,10 +45,10 @@ export function SafetyAssessment({
         {ASSESSMENT_ITEMS.map((item) => {
           const s = status(item);
           return (
-            <li key={item} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+            <li key={item} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
               <span className={s === "NONE" ? "text-faint" : "text-text"}>{pick(label.security, item)}</span>
               <span
-                className={`shrink-0 rounded-md px-2 py-1 font-mono text-[10px] uppercase ${
+                className={`rounded-md px-2 py-1 font-mono text-[11px] uppercase ${
                   s === "VERIFIED" ? "bg-lime text-void" : s === "DECLARED" ? "border border-line-strong text-soft" : "text-faint"
                 }`}
               >
@@ -58,24 +58,24 @@ export function SafetyAssessment({
           );
         })}
         {declared.includes("FEMALE_CARETAKER") ? (
-          <li className="flex items-center justify-between gap-4 py-2.5 text-sm">
+          <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 text-sm">
             <span>{pick(label.security, "FEMALE_CARETAKER")}</span>
-            <span className="rounded-md border border-line-strong px-2 py-1 font-mono text-[10px] uppercase text-soft">{STATUS_TEXT.DECLARED}</span>
+            <span className="rounded-md border border-line-strong px-2 py-1 font-mono text-[11px] uppercase text-soft">{STATUS_TEXT.DECLARED}</span>
           </li>
         ) : null}
       </ul>
 
       {declared.includes("CCTV") ? (
         <div className="mt-5 rounded-xl border border-line bg-surface p-4 text-sm">
-          <p className="font-medium text-text">Cameras in common areas</p>
+          <p className="font-medium text-text">Cameras outside the home</p>
           <dl className="mt-2 space-y-1 text-soft">
             <div><dt className="inline text-faint">Where: </dt><dd className="inline">{cctvLocations ?? "Not stated"}</dd></div>
             <div><dt className="inline text-faint">Who can see recordings: </dt><dd className="inline">{cctvAccess ?? "Not stated"}</dd></div>
           </dl>
-          <p className="mt-2 text-xs text-faint">The landlord confirmed there are no cameras in bedrooms, bathrooms or any private space. Report hidden cameras straight away.</p>
+          <p className="mt-2 text-xs text-faint">The landlord confirmed there are no cameras or recording devices anywhere inside the home. Report hidden cameras straight away.</p>
         </div>
       ) : (
-        <p className="mt-5 text-xs text-faint">No cameras declared. Cameras are never allowed in bedrooms, bathrooms or other private spaces.</p>
+        <p className="mt-5 text-xs text-faint">No cameras declared. Cameras are never allowed anywhere inside a home.</p>
       )}
 
       <p className="mt-4 text-xs leading-relaxed text-faint">

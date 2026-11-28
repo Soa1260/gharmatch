@@ -30,7 +30,7 @@ export default function Blog() {
               <Link href={`/blog/${p.slug}`} className="hover:underline">{p.title}</Link>
             </h2>
             <p className="mt-5 text-[17px] leading-relaxed text-soft">
-              <span className="mr-2 rounded-md bg-lamp px-2 py-0.5 font-mono text-[11px] font-medium uppercase text-void">In short</span>
+              <span className="mr-2 rounded-md bg-lamp px-2 py-0.5 font-mono text-xs font-medium uppercase text-void">In short</span>
               {p.summary}
             </p>
             <div className="mt-6 flex flex-wrap gap-3 text-sm">

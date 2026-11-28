@@ -51,7 +51,7 @@ export default async function BlogPost({ params }: { params: Promise<{ slug: str
             </li>
           ))}
         </ul>
-        <Link href={`/blog/${post.slug}/summary`} className="mt-5 inline-block text-sm underline underline-offset-4 hover:text-text">Show only the summary</Link>
+        <Link href={`/blog/${post.slug}/summary`} className="mt-2 inline-block py-3 text-sm underline underline-offset-4 hover:text-text">Show only the summary</Link>
       </aside>
 
       <nav aria-label="On this page" className="mt-10">

@@ -16,20 +16,20 @@ export default function Privacy() {
       </p>
 
       <h2>1. What we collect, and why</h2>
-      <p>We collect only what is needed to run house-rule matching and keep people safe.</p>
+      <p>We collect only what is needed to run house-rule and flatmate matching and keep people safe.</p>
       <ul>
         <li><strong>Sign-in details:</strong> your email address, name and profile picture as Google gives them, and a Google account identifier, to sign you in. Sign-in is with Google only. We do not keep Google’s access tokens.</li>
-        <li><strong>Phone number:</strong> required to rent out a home, optional for tenants. It is stored privately, left out of ordinary database queries, and shown to another user <strong>only after</strong> an interest between you is accepted.</li>
+        <li><strong>Phone number:</strong> required to rent out a home or a shared room, optional for tenants. It is stored privately, left out of ordinary database queries, and shown to another user <strong>only after</strong> an interest between you is accepted.</li>
         <li><strong>Your agreement:</strong> the date and version of the Terms and Privacy Policy you accepted, so we can record your consent and ask again if they change.</li>
-        <li><strong>Listings, searches and messages:</strong> your house rules and preferences, photos shrunk to WebP, a private full address, an approximate map pin, interest messages and visit plans.</li>
-        <li><strong>Verification dates, no ID files:</strong> when we check an ID, an ownership document or a building, we record <strong>only the type of check and its date</strong>. We never keep copies of your Aadhaar, PAN, passport or property papers.</li>
+        <li><strong>Listings, searches and messages:</strong> your house rules and preferences, flatmate preferences, chore and lifestyle expectations, details about current occupants (for example their gender and the number of people), the types of home you want, photos shrunk to WebP, a private full address, an approximate map pin, interest messages and visit plans.</li>
+        <li><strong>Verification dates, no ID files:</strong> when we check an ID, an ownership document or a building, we record <strong>only the type of check and its date</strong>. We never keep copies of your Aadhaar, PAN, passport, property papers or lease papers.</li>
         <li><strong>Screening questions and answers:</strong> a landlord can set up to three short questions on a home. The answers a tenant types when sending interest are saved with that interest and shown to the landlord who asked.</li>
         <li><strong>Account facts:</strong> the date your account was created, whether our team has checked your ID, and the outcome of safety reports about your account or searches (whether a reviewer upheld or dismissed them). A landlord who receives your request sees a short summary of these, as described in section 2.</li>
         <li><strong>After you delete your account:</strong> if a safety report about you, your homes or your searches is still open or was upheld at that moment, we keep a one-way scrambled fingerprint of your email address, not the address itself, for up to 12 months. It cannot be turned back into your email. It lets us notice if the same address signs up again. If there is no such report, nothing of this kind is kept.</li>
         <li><strong>People you block:</strong> a record of who you blocked, so they cannot write to you or see your details. It is removed with your account record, about 30 days after you delete your account.</li>
-        <li><strong>Your declaration as a landlord:</strong> when you post a home, your choice of who is posting (owner, family member, caretaker or agent) and the date you confirmed you may let the home and will take no fee from tenants.</li>
+        <li><strong>Your declaration as a landlord:</strong> when you post a home, your choice of who is posting (the property owner, or a current tenant seeking a flatmate) and the date you confirmed you may let the home and will take no fee from tenants. For a room, also the date you confirmed that the owner allows it and the people living there know about the listing.</li>
         <li><strong>Trusted contact (optional):</strong> a name and number you enter so that “share plan” can address your own safety message when you visit or show a home. We never contact or message them.</li>
-        <li><strong>Agreed house rules:</strong> when an interest is accepted, a saved copy of the home’s house rules and disclosures at that moment, so both sides can check what was agreed.</li>
+        <li><strong>Agreed house rules:</strong> when an interest is accepted, a saved copy of the home’s house rules and disclosures, including flatmate disclosures, at that moment, so both sides can check what was agreed.</li>
         <li><strong>Safety report copies:</strong> when someone files a report, a saved copy of the reported listing, search or account, account ids, and recent messages between the two accounts, so evidence cannot be erased by editing or deleting.</li>
         <li><strong>Anonymous counters:</strong> simple counts such as “interest sent”, with no name, email or phone attached, to see whether the project is useful.</li>
       </ul>
@@ -39,7 +39,7 @@ export default function Privacy() {
         <li><strong>Public visitors</strong> see listings with house rules, photos and a map showing only an area of about 1 km. They never see your phone, email or exact address.</li>
         <li><strong>Accepted matches only:</strong> your exact address, email and phone open to <strong>one specific person</strong> only after an interest between you is accepted.</li>
         <li><strong>Landlords who receive your request</strong> see a short “about this account” card before they decide: whether your account is new (made this week) or the month you joined, whether our team has checked your ID, and how many safety reports about your account or searches a reviewer has upheld. They also see your answers to their screening questions. The card shows facts about the account only, never your name, phone or email, and it is shown for searches by women and mixed groups too.</li>
-        <li><strong>Extra care for women’s searches:</strong> for searches by women or mixed groups, landlords see only the requirements. No name or free-text introduction is shown until the tenant replies.</li>
+        <li><strong>Extra care for women’s searches:</strong> for searches by women or mixed groups, whether for whole homes or rooms in a flatshare, landlords and other hosts see only the requirements. No name or free-text introduction is shown until the tenant replies. No trust card is shown to a host unless the tenant sends them a request.</li>
         <li><strong>Project maintainers (admins)</strong> can see flagged posts and safety reports, only to moderate abuse and support dispute snapshots. They can also look up the name, email and phone behind an account, but only for a safety report or a lawful request from the police, a court or a regulator. Each lookup needs a written reason and is saved with who looked and when.</li>
       </ul>
 
@@ -47,7 +47,7 @@ export default function Privacy() {
       <ul>
         <li><strong>No selling data.</strong> We never sell, rent or share user data with brokers, marketers or lead-generation companies.</li>
         <li><strong>No personal data in logs.</strong> Phone numbers and emails are kept out of our server logs.</li>
-        <li><strong>No marketing.</strong> We only send essential service emails, such as reports and appeals you file, or critical account and safety notices, and never promotional spam.</li>
+        <li><strong>No marketing.</strong> We only send essential service emails, such as reports and appeals you file, critical account and safety notices, and a reminder about the Terms and Privacy Policy at least once every three months, and never promotional spam.</li>
         <li><strong>Today there are no ads and no fees.</strong> If the project ever adds optional paid features to cover server costs, we will give notice and update these documents first, and we will still never sell your personal contact details to third parties.</li>
       </ul>
 
@@ -66,7 +66,7 @@ export default function Privacy() {
       <p>We may keep and share saved report copies, account ids, messages and timestamps, and, for an account that still exists, its name, email and phone:</p>
       <ol>
         <li>with the police or a court when we receive a valid legal request under Indian law, including Section 94 of the Bharatiya Nagarik Suraksha Sanhita, 2023 or the Information Technology Act, 2000, or when needed in good faith to prevent serious physical harm, unlawful surveillance, extortion or fraud; and</li>
-        <li>with both people in a match during <strong>Step 2, neutral rule-snapshot facilitation</strong>, under our <Link href="/terms">Terms of Use</Link>, so neither can falsely say the house rules were different when they matched.</li>
+        <li>with both people in a match during <strong>Step 2, neutral rule-snapshot facilitation</strong>, under our <Link href="/terms">Terms of Use</Link>, so neither can falsely say the house rules or flatmate expectations were different when they matched.</li>
       </ol>
 
       <h2>6. Retention, deletion and your rights</h2>
@@ -92,7 +92,7 @@ export default function Privacy() {
         <li><strong>Name:</strong> {op.officer}, Project Maintainer and Grievance Officer</li>
         <li><strong>Email:</strong> {mail}</li>
         <li><strong>Location:</strong> {LOCATION}</li>
-        <li><strong>Response time:</strong> acknowledged within <strong>24 hours</strong> and resolved within <strong>15 days</strong>.</li>
+        <li><strong>Timeline:</strong> We acknowledge reports within <strong>24 hours</strong>. General complaints are resolved within <strong>7 days</strong>. Complaints about unlawful content are handled within <strong>36 hours</strong>. A court order or a reasoned government notice to take down unlawful content is acted on within <strong>3 hours</strong>. Reports involving impersonation or non-consensual private imagery are removed or disabled within <strong>2 hours</strong> of receipt.</li>
       </ul>
     </Page>
   );

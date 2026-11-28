@@ -7,7 +7,7 @@ function Row({ title, on, detail, limit }: { title: string; on: boolean; detail:
     <li className="py-3">
       <div className="flex items-center justify-between gap-4">
         <span className={`text-sm ${on ? "text-text" : "text-faint"}`}>{title}</span>
-        <span className={`shrink-0 rounded-md px-2 py-1 font-mono text-[10px] uppercase ${on ? "bg-lime text-void" : "text-faint"}`}>{on ? "Done" : "Not yet"}</span>
+        <span className={`shrink-0 rounded-md px-2 py-1 font-mono text-xs uppercase ${on ? "bg-lime text-void" : "text-faint"}`}>{on ? "Done" : "Not yet"}</span>
       </div>
       <p className="mt-1 text-xs text-faint">{on ? detail : "Nobody on our team has recorded this."} {limit}</p>
     </li>

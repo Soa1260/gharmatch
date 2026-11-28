@@ -72,7 +72,7 @@ export const listingSchema = z
     keyHolders: z.enum(KEY_HOLDERS),
     ownerAccess: z.enum(OWNER_ACCESS),
     noticeHours: z.number().int().min(0).max(168),
-    postedBy: z.enum(POSTED_BY),
+    postedBy: z.enum(POSTED_BY, { message: "Only the property owner, or a current tenant looking for a flatmate, can post." }),
     // Checked by the service, because an edit of a home that already carries the declaration does not need it again.
     declareAuthorised: z.boolean().default(false),
     screeningQuestions: z.array(messageText(5, 120).refine((v) => !asksForMoney(v), { message: "Do not ask about payments. Money must never move before the home is seen." })).max(MAX_SCREENING_QUESTIONS).default([]),
@@ -85,7 +85,7 @@ export const listingSchema = z
   })
   .refine((v) => !v.securityFeatures.includes("CCTV") || v.noPrivateCameras, {
     path: ["noPrivateCameras"],
-    message: "Cameras are never allowed in bedrooms, bathrooms or other private spaces. Please confirm.",
+    message: "Cameras and recording devices are never allowed anywhere inside the home. Please confirm.",
   })
   .refine((v) => v.ownerAccess !== "WITH_NOTICE" || v.noticeHours >= 12, {
     path: ["noticeHours"],
@@ -95,7 +95,7 @@ export const listingSchema = z
     const need = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (!isSharedStay(v.stayType)) {
       if (v.maxOccupants === undefined) need("maxOccupants", "Fill this in.");
-      if (v.postedBy === "FLATMATE") need("postedBy", "Only a room in a shared home can be posted by a flatmate.");
+      if (v.postedBy === "FLATMATE") need("postedBy", "Only a room in a shared home can be posted by a current tenant looking for a flatmate.");
       return;
     }
     if (v.spotsFree === undefined) need("spotsFree", "Say how many spots are free.");
@@ -103,7 +103,7 @@ export const listingSchema = z
     if (v.roomLock === undefined) need("roomLock", "Say whether the room can be locked.");
     if (v.bathroom === undefined) need("bathroom", "Say whether the bathroom is shared.");
     if (v.genderPolicy === undefined) need("genderPolicy", "Choose who this room is open to.");
-    if (v.postedBy === "FLATMATE" && v.currentResidents === 0) need("currentResidents", "As a flatmate who lives here, count yourself too.");
+    if (v.postedBy === "FLATMATE" && v.currentResidents === 0) need("currentResidents", "As a current tenant who lives here, count yourself too.");
     if ((v.currentResidents ?? 0) === 0) return;
     if (v.residentGroup === undefined) need("residentGroup", "Say whether the people living here are women, men or both.");
     if (v.residentOccupation === undefined) need("residentOccupation", "Say whether the people living here study or work.");

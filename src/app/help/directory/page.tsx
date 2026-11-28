@@ -29,7 +29,7 @@ export default function Directory() {
           <li key={e.name} className="!ml-0 !list-none rounded-2xl border border-line bg-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="font-display text-xl font-semibold tracking-tight text-text">{e.name}</p>
-              <span className={`rounded-md px-2 py-1 font-mono text-[10px] uppercase ${TONE[e.status]}`}>{STATUS_TEXT[e.status]}</span>
+              <span className={`rounded-md px-2 py-1 font-mono text-xs uppercase ${TONE[e.status]}`}>{STATUS_TEXT[e.status]}</span>
             </div>
             {e.number ? (
               <p className="mt-2 font-mono text-3xl text-text">

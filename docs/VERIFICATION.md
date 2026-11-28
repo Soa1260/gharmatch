@@ -23,7 +23,7 @@ For the person on the team doing the checks. The three checks are different fact
 - Tick only items you saw and tested yourself on the day:
   main-door security, door locks and latches (try them), window security, balcony security, entrance security, CCTV in common areas (see where cameras point), common-area lighting (check at dusk if you can), visitor management (ask how it works), intercom (try it), emergency exits (walk them), fire safety (extinguishers, escape route), parking security, building access control.
 - Do not tick an item you only heard about. It stays "declared".
-- Check cameras: they must be in common areas only, never pointing into a private space. If a camera points at a private space, do not record the inspection. Raise a report for undisclosed surveillance.
+- Check cameras: they are allowed outside the home only. If there is any camera or recording device inside the home, do not record the inspection. Raise a report for undisclosed surveillance.
 - Record the date you visited. An inspection is a snapshot. Re-inspect after major changes or complaints.
 - A listing gets no inspection line without a recorded visit.
 

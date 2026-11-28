@@ -39,9 +39,9 @@ export function VisitConfirm({ visitId }: { visitId: string }) {
         label="Relationship to the home"
         options={[
           { value: "OWNER", label: "Owner" },
+          { value: "CURRENT_TENANT", label: "A current tenant who lives there" },
           { value: "FAMILY_MEMBER", label: "Owner's family member" },
           { value: "CARETAKER", label: "Caretaker" },
-          { value: "AGENT", label: "Authorized agent" },
         ]}
       />
       <FormMessage error={state.error} ok={state.ok} />

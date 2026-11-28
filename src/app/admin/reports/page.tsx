@@ -8,6 +8,7 @@ import { checkText } from "@/lib/textGuard";
 import { getDb } from "@/server/db";
 import { decideAppeal, resolveReport, startReview } from "@/server/incidents";
 import { getNotifier } from "@/server/notify";
+import { alertsAreOn, timeLimit } from "@/server/reportAlerts";
 import { currentActor, requireAdmin } from "@/server/session";
 
 export const metadata: Metadata = { title: "Reports", robots: { index: false } };
@@ -26,6 +27,7 @@ async function resolve(f: FormData) {
   const outcome = String(f.get("outcome") ?? "") === "ACTION" ? "ACTION" : "DISMISS";
   await resolveReport(getDb(), getNotifier(), await currentActor(), String(f.get("id") ?? ""), { outcome, note: String(f.get("note") ?? "") }).catch(() => undefined);
   revalidatePath("/admin/reports");
+  revalidatePath("/listings/[slug]", "page");
 }
 
 async function decide(f: FormData) {
@@ -34,6 +36,7 @@ async function decide(f: FormData) {
   const outcome = String(f.get("outcome") ?? "") === "UPHELD" ? "UPHELD" : "REJECTED";
   await decideAppeal(getDb(), getNotifier(), await currentActor(), String(f.get("id") ?? ""), { outcome, note: String(f.get("note") ?? "") }).catch(() => undefined);
   revalidatePath("/admin/reports");
+  revalidatePath("/listings/[slug]", "page");
 }
 
 async function approveFlagged(f: FormData) {
@@ -44,6 +47,7 @@ async function approveFlagged(f: FormData) {
   await getDb().listing.updateMany({ where: { id }, data: { flagged: false } });
   if (actor) await getDb().auditLog.create({ data: { actorId: actor.id, action: "HOLD_RELEASED", targetType: "LISTING", targetId: id } });
   revalidatePath("/admin/reports");
+  revalidatePath("/listings/[slug]", "page");
 }
 
 const SEVERITY_TONE: Record<string, string> = {
@@ -77,7 +81,7 @@ export default async function AdminReports() {
   ]);
 
   const btn = "h-9 rounded-full border border-line-strong px-4 text-sm hover:bg-raised";
-  const field = "h-9 min-w-0 flex-1 rounded-xl border border-line bg-void px-3 text-sm";
+  const field = "h-9 min-w-0 flex-1 basis-full sm:basis-0 rounded-xl border border-line bg-void px-3 text-sm";
 
   return (
     <main className="mx-auto max-w-4xl px-6 pb-28 pt-32">
@@ -87,6 +91,12 @@ export default async function AdminReports() {
         A report is a reason to look, not a finding. Critical and high reports pause a listing as a precaution. Decide, record why, and the reporter is told the outcome.{" "}
         <Link href="/admin/verification" className="underline underline-offset-4">Verification and inspections</Link>
       </p>
+
+      {alertsAreOn(getNotifier()) ? null : (
+        <p role="alert" className="mt-6 rounded-xl border border-danger/50 px-4 py-3 text-sm text-danger">
+          Report alert emails are off, so nobody is told when a report arrives. Set RESEND_API_KEY and EMAIL_FROM, and ADMIN_EMAILS or ALERT_EMAILS, then redeploy.
+        </p>
+      )}
 
       <h2 className="index mt-14">Open reports, most serious first</h2>
       <ul className="mt-4 space-y-3">
@@ -101,6 +111,7 @@ export default async function AdminReports() {
               filed {r.createdAt.toISOString().slice(0, 16).replace("T", " ")}
               {r.incidentAt ? ` · incident ${r.incidentAt.toISOString().slice(0, 16).replace("T", " ")}` : ""} · target {r.targetId}
             </p>
+            <p className="mt-2 text-sm text-lamp">{timeLimit(r.category, r.severity)}</p>
             {r.details ? <p className="mt-3 text-[15px] text-soft">{r.details}</p> : null}
             {r.snapshot ? (
               <details className="mt-3 rounded-xl border border-line p-3">

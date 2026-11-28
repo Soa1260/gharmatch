@@ -5,11 +5,33 @@ A report is a reason to look, not a finding. Protect the person first, then deci
 ## Severity and the first response
 | Severity | Categories | What the system does | Your target |
 |---|---|---|---|
-| Critical | I need help now, physical threat or stalking, someone entered without permission | Listing or search paused at once | Look within 1 hour in the daytime |
+| Critical | I need help now, physical threat or stalking, someone entered without permission, impersonation or a private or morphed image | Listing or search paused at once | Look within 1 hour in the daytime |
 | High | Landlord harassment, hidden cameras, unsafe property, suspicious representative, financial fraud | Listing or search paused at once | Same day |
 | Medium | Occupancy not as disclosed, discriminatory rules, other | Paused when two different people report | Within 2 days |
 
 Pausing is a precaution. The owner sees that a report exists, and can appeal.
+
+## Legal time limits (promised in the Terms and Privacy Policy)
+| What arrives | Limit |
+|---|---|
+| Any report | Acknowledge within 24 hours |
+| General complaint | Resolve within 7 days |
+| Complaint about unlawful content | Handle within 36 hours |
+| Court order or reasoned government takedown notice | Act within 3 hours |
+| Impersonation or non-consensual private imagery | Remove or disable within 2 hours |
+
+Where these are shorter than the targets in the table above, these limits win.
+
+## Alerts
+- Every new report emails `ALERT_EMAILS`, or `ADMIN_EMAILS` if that is empty, and sends the reporter a receipt. Both need `RESEND_API_KEY` and `EMAIL_FROM`. `/admin/reports` shows a warning while alerts are off.
+- Court orders and government notices arrive at the grievance inbox, not in the app. Turn on phone notifications for that inbox and for the alert address, day and night.
+- Send a test report after any change to email settings, and check that the phone rings.
+
+## Impersonation and private or morphed images (2 hours)
+1. Open the report. A reported listing or search is already paused. A report about an account pauses nothing, so act on it yourself.
+2. Before removing a photo, save a private copy of it with the report reference and the time. Removed content and its records must be kept for 180 days.
+3. Pausing hides the listing, but a photo's direct web address keeps working until the file is removed. Delete the file in the Cloudflare R2 dashboard, then purge that address from the cache.
+4. Take action on the report, record the time you removed it, and tell the person who complained.
 
 ## Steps
 1. **Start review.** Marks it Under review and tells the reporter someone is looking.

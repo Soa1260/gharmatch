@@ -54,12 +54,12 @@ export const SECURITY_FEATURES = [
 ] as const;
 export const ASSESSMENT_ITEMS = SECURITY_FEATURES.filter((f) => f !== "FEMALE_CARETAKER");
 export const REPORT_CATEGORIES = [
-  "NEED_HELP", "PHYSICAL_THREAT_STALKING", "UNAUTHORIZED_ENTRY", "LANDLORD_HARASSMENT", "UNDISCLOSED_SURVEILLANCE",
+  "NEED_HELP", "PHYSICAL_THREAT_STALKING", "UNAUTHORIZED_ENTRY", "LANDLORD_HARASSMENT", "UNDISCLOSED_SURVEILLANCE", "IMPERSONATION_PRIVATE_IMAGE",
   "PROPERTY_SAFETY_VIOLATION", "SUSPICIOUS_REPRESENTATIVE", "FINANCIAL_FRAUD", "BROKER_OR_FEE", "OCCUPANCY_VIOLATION", "DISCRIMINATION", "OTHER",
 ] as const;
 
-/** Who is posting the home. Shown on the listing so a tenant knows who they are dealing with. FLATMATE is for rooms only. */
-export const POSTED_BY = ["OWNER", "FAMILY_MEMBER", "CARETAKER", "AGENT", "FLATMATE"] as const;
+/** Who may post a home (Terms 1.3A): the owner, or a current tenant looking for a flatmate (FLATMATE, rooms only). Brokers and agents may not. */
+export const POSTED_BY = ["OWNER", "FLATMATE"] as const;
 export type PostedBy = (typeof POSTED_BY)[number];
 
 /** What is on offer. For the two room types the rent is per person. */
@@ -98,6 +98,8 @@ export const REPORT_SEVERITY: Record<(typeof REPORT_CATEGORIES)[number], Severit
   UNAUTHORIZED_ENTRY: "CRITICAL",
   LANDLORD_HARASSMENT: "HIGH",
   UNDISCLOSED_SURVEILLANCE: "HIGH",
+  // The shortest legal time limit of all, so it pauses at once on a single report.
+  IMPERSONATION_PRIVATE_IMAGE: "CRITICAL",
   PROPERTY_SAFETY_VIOLATION: "HIGH",
   SUSPICIOUS_REPRESENTATIVE: "HIGH",
   FINANCIAL_FRAUD: "HIGH",

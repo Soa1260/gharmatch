@@ -28,19 +28,27 @@ describe("who may post a home", () => {
 
   it("saves who posted and when they declared, and shows the poster type publicly", async () => {
     const landlord = await makeUser(db, { isLandlord: true, phone: "9876543210" });
-    const made = await createListing(db, limiter, landlord, { ...validListing, postedBy: "AGENT", title: "Agent posted 2 BHK in Bopal" });
+    const made = await createListing(db, limiter, landlord, { ...validListing, title: "Owner posted 2 BHK in Bopal" });
     const row = await db.listing.findUnique({ where: { id: made.id }, select: { postedBy: true, authorisationDeclaredAt: true } });
-    expect(row?.postedBy).toBe("AGENT");
+    expect(row?.postedBy).toBe("OWNER");
     expect(row?.authorisationDeclaredAt).toBeInstanceOf(Date);
     const page = await browseListings(db, {});
-    expect(page.items.find((l) => l.slug === made.slug)?.postedBy).toBe("AGENT");
+    expect(page.items.find((l) => l.slug === made.slug)?.postedBy).toBe("OWNER");
+  });
+
+  it("makes a home saved under the old rule choose an allowed poster before it can be edited", async () => {
+    const landlord = await makeUser(db, { isLandlord: true, phone: "9876543210" });
+    const made = await createListing(db, limiter, landlord, validListing);
+    await db.listing.update({ where: { id: made.id }, data: { postedBy: "AGENT" } });
+    await expect(updateListing(db, landlord, made.id, { ...validListing, postedBy: "AGENT" })).rejects.toThrow(/current tenant/);
+    await expect(updateListing(db, landlord, made.id, validListing)).resolves.toBeTruthy();
   });
 
   it("does not ask again on edit once declared, but asks a home that never declared", async () => {
     const landlord = await makeUser(db, { isLandlord: true, phone: "9876543210" });
     const made = await createListing(db, limiter, landlord, validListing);
-    await expect(updateListing(db, landlord, made.id, { ...validListing, declareAuthorised: false, postedBy: "CARETAKER" })).resolves.toBeTruthy();
-    expect((await db.listing.findUnique({ where: { id: made.id }, select: { postedBy: true } }))?.postedBy).toBe("CARETAKER");
+    await expect(updateListing(db, landlord, made.id, { ...validListing, declareAuthorised: false, rent: 21000 })).resolves.toBeTruthy();
+    expect((await db.listing.findUnique({ where: { id: made.id }, select: { rent: true } }))?.rent).toBe(21000);
 
     await db.listing.update({ where: { id: made.id }, data: { authorisationDeclaredAt: null } });
     await expect(updateListing(db, landlord, made.id, { ...validListing, declareAuthorised: false })).rejects.toMatchObject({ code: "INVALID" });

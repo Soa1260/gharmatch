@@ -24,7 +24,7 @@ export const label = {
     WINDOW_SECURITY: "Window security",
     BALCONY_SECURITY: "Balcony security",
     ENTRANCE_SECURITY: "Entrance security",
-    CCTV: "CCTV in common areas",
+    CCTV: "CCTV outside the home",
     COMMON_LIGHTING: "Common-area lighting",
     VISITOR_MANAGEMENT: "Visitor management",
     INTERCOM: "Intercom",
@@ -47,10 +47,7 @@ export const label = {
   },
   postedBy: {
     OWNER: "I am the owner",
-    FAMILY_MEMBER: "I am the owner's family member",
-    CARETAKER: "I am the caretaker",
-    AGENT: "I am an authorised agent",
-    FLATMATE: "I live here now, as a flatmate",
+    FLATMATE: "I am a current tenant looking for a flatmate",
   },
   stayType: { WHOLE_HOME: "Whole home", PRIVATE_ROOM: "Private room", SHARED_ROOM: "Shared room" },
   residentGroup: { WOMEN: "All women", MEN: "All men", MIXED: "Women and men" },
@@ -63,10 +60,11 @@ export const label = {
   },
   postedByPublic: {
     OWNER: "Posted by the owner",
+    FLATMATE: "Posted by a current tenant looking for a flatmate",
+    // The three below can no longer be chosen. They remain so that a listing saved before the rule changed still reads properly.
     FAMILY_MEMBER: "Posted by the owner's family member",
     CARETAKER: "Posted by the caretaker",
     AGENT: "Posted by an agent acting for the owner",
-    FLATMATE: "Posted by a flatmate who lives here now",
   },
   ownershipDoc: {
     PROPERTY_TAX_RECEIPT: "municipal property-tax receipt",
@@ -80,6 +78,7 @@ export const label = {
     UNAUTHORIZED_ENTRY: "Someone entered without permission",
     LANDLORD_HARASSMENT: "Landlord harassment",
     UNDISCLOSED_SURVEILLANCE: "Hidden or undisclosed cameras",
+    IMPERSONATION_PRIVATE_IMAGE: "Impersonation, or a private or morphed image of someone",
     PROPERTY_SAFETY_VIOLATION: "Property is unsafe or not as described",
     SUSPICIOUS_REPRESENTATIVE: "Suspicious person acting for the owner",
     FINANCIAL_FRAUD: "Money fraud or asked for money early",

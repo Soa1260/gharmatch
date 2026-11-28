@@ -7,7 +7,8 @@ import { Header } from "@/components/site/Header";
 import "./globals.css";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope", display: "swap" });
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
+// Headings only ever use 600, so only that weight is downloaded.
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], weight: "600", variable: "--font-bricolage", display: "swap" });
 const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-dmmono", display: "swap" });
 
 export const metadata: Metadata = {

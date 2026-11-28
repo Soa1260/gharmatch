@@ -2,7 +2,7 @@
 
 import { m } from "motion/react";
 import Link from "next/link";
-import { fadeUp, spring } from "@/lib/motion";
+import { spring } from "@/lib/motion";
 import { isSharedStay } from "@/lib/domain";
 import { inr, label, pick, residentsLine } from "@/lib/labels";
 import { Slider } from "./Slider";
@@ -27,7 +27,7 @@ export interface ListingCardData {
   artSlides?: number;
 }
 
-export function ListingCard({ listing, sample = false }: { listing: ListingCardData; sample?: boolean }) {
+export function ListingCard({ listing, sample = false, order = 0 }: { listing: ListingCardData; sample?: boolean; order?: number }) {
   const href = `/listings/${listing.slug}`;
   const shared = isSharedStay(listing.stayType);
   const chips = [
@@ -38,7 +38,8 @@ export function ListingCard({ listing, sample = false }: { listing: ListingCardD
   ];
 
   return (
-    <m.li variants={fadeUp} whileHover={{ y: -4 }} transition={spring.smooth} className="list-none">
+    // Only the first few are staggered, so cards further down never sit waiting.
+    <m.li whileHover={{ y: -4 }} transition={spring.smooth} className="rise list-none" style={{ "--i": Math.min(order, 5) } as React.CSSProperties}>
       <article className="h-full overflow-hidden rounded-2xl border border-line bg-surface p-2 transition-colors hover:border-line-strong">
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
           <Slider images={listing.photos} seed={listing.slug} title={listing.title} artSlides={listing.artSlides} href={href} className="absolute inset-0" />
@@ -55,7 +56,7 @@ export function ListingCard({ listing, sample = false }: { listing: ListingCardD
         <Link href={href} className="block px-2 pb-2 pt-4">
           <div className="flex items-baseline justify-between gap-4">
             <h3 className="font-display text-lg font-semibold leading-tight tracking-tight">{listing.title}</h3>
-            <p className="shrink-0 text-right font-mono text-[15px] text-text">{inr(listing.rent)}{shared ? <span className="block text-[11px] text-faint">per person</span> : null}</p>
+            <p className="shrink-0 text-right font-mono text-[15px] text-text">{inr(listing.rent)}{shared ? <span className="block text-xs text-faint">per person</span> : null}</p>
           </div>
           <p className="mt-1 text-sm text-faint">
             {listing.area}, {listing.city === "AHMEDABAD" ? "Ahmedabad" : "Gandhinagar"}

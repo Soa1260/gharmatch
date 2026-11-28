@@ -68,7 +68,7 @@ Run against a Neon dev branch with real Google credentials (Resend is optional, 
 - [ ] A pin 15 km from the chosen area publishes but is held for review
 - [ ] Public page shows an approximate map and the Show map button; no exact address anywhere; after acceptance the tenant sees the address and Open in Google Maps
 - [ ] The assessment shows 13 items, each Declared, Not available, or Verified (only after an admin records an inspection with a date)
-- [ ] CCTV ticked without camera places, who sees recordings, and the no-private-spaces confirmation is refused
+- [ ] CCTV ticked without camera places, who sees recordings, and the no-indoor-cameras confirmation is refused
 - [ ] Admin records identity, ownership, inspection for a listing: three separate lines appear with dates; clearing removes them; audit log lists each action
 - [ ] Visit: tenant requests, owner confirms with a named person, tenant checks in, then out; calendar file downloads; owner sees a woman visitor as Verified tenant
 - [ ] Report as unauthorized entry: listing pauses, reporter gets an email at review and at decision, owner can appeal from the dashboard

@@ -9,6 +9,7 @@ import { SAFETY_TIPS_LANDLORD } from "@/lib/trust";
 import { VisitActionButton } from "@/components/dashboard/VisitActionButton";
 import { AppealForm, TrustedShare, VisitConfirm, VisitPlanner } from "@/components/dashboard/VisitForms";
 import { EmergencyStrip } from "@/components/site/EmergencyStrip";
+import { ADVISORY_POINTS } from "@/lib/advisory";
 import { PAGE_SIZE, isSharedStay } from "@/lib/domain";
 import { inr, label, pick } from "@/lib/labels";
 import { mapsOpenUrl } from "@/lib/location";
@@ -35,7 +36,7 @@ function Btn({ children, tone = "ghost" }: { children: React.ReactNode; tone?: "
 
 function StatusTag({ status }: { status: string }) {
   const tone = status === "ACCEPTED" ? "bg-lime text-void" : status === "PENDING" ? "bg-lamp text-void" : "border border-line text-faint";
-  return <span className={`rounded-md px-2.5 py-1 font-mono text-[11px] uppercase ${tone}`}>{status.toLowerCase()}</span>;
+  return <span className={`rounded-md px-2.5 py-1 font-mono text-xs uppercase ${tone}`}>{status.toLowerCase()}</span>;
 }
 
 export default async function Dashboard() {
@@ -121,7 +122,7 @@ export default async function Dashboard() {
             <li key={i.id} className={row}>
               <div className="max-w-md">
                 <p className="font-display text-lg font-semibold tracking-tight">{i.origin === "TENANT" ? `${i.tenant.displayName} on “${i.listing.title}”` : `Invitation for “${i.listing.title}”`}</p>
-                <p className="mt-1 font-mono text-xs text-faint">{i.tenant.budgetBand} · {i.tenant.tenantType.toLowerCase()} · {i.tenant.diet.toLowerCase().replace("_", "-")}</p>
+                <p className="mt-1 font-mono text-xs text-faint">{i.tenant.budgetBand} · {pick(label.tenantType, i.tenant.tenantType)} · {i.tenant.diet.toLowerCase().replace("_", "-")}</p>
                 <p className="mt-3 text-[15px] text-soft">“{i.message}”</p>
                 {i.tenant.intro ? <p className="mt-2 text-sm text-faint">{i.tenant.intro}</p> : null}
                 <TrustCard trust={i.trust} screening={i.screening} />
@@ -281,7 +282,17 @@ export default async function Dashboard() {
         </section>
       ) : null}
 
-      <p className="mt-16 text-sm text-faint"><Link href="/account" className="underline underline-offset-4">Account and data</Link></p>
+      <details className="mt-16 rounded-2xl border border-line px-5 py-4">
+        <summary className="cursor-pointer text-[15px]">Reminder: what happens if the rules are broken</summary>
+        <ul className="mt-4 space-y-2 text-sm text-soft">
+          {ADVISORY_POINTS.map((p) => <li key={p}>· {p}</li>)}
+        </ul>
+        <p className="mt-3 text-sm text-faint">
+          Read the <Link href="/terms" className="underline underline-offset-4">Terms of Use</Link> and the <Link href="/privacy" className="underline underline-offset-4">Privacy Policy</Link>.
+        </p>
+      </details>
+
+      <p className="mt-6 text-sm text-faint"><Link href="/account" className="underline underline-offset-4">Account and data</Link></p>
 
       <section className="mt-16">
         <h2 className="index">Sent</h2>

@@ -103,6 +103,15 @@ describe("posting a room", () => {
     await expect(createListing(db, limiter, landlord, { ...validRoom, postedBy: "FLATMATE" })).resolves.toBeTruthy();
   });
 
+  it("allows only the owner or a current tenant to post, never a broker, agent, relative or caretaker", async () => {
+    const landlord = await makeUser(db, { isLandlord: true, phone: "9876543210" });
+    for (const postedBy of ["AGENT", "BROKER", "FAMILY_MEMBER", "CARETAKER"]) {
+      await expect(createListing(db, limiter, landlord, { ...validListing, postedBy }), postedBy).rejects.toThrow(/current tenant/);
+      await expect(createListing(db, limiter, landlord, { ...validRoom, postedBy }), postedBy).rejects.toThrow(/current tenant/);
+    }
+    expect(await db.listing.count({ where: { ownerId: landlord.id } })).toBe(0);
+  });
+
   it("needs the owner-and-residents declaration once, and keeps its date on later edits", async () => {
     const landlord = await makeUser(db, { isLandlord: true, phone: "9876543210" });
     await expect(createListing(db, limiter, landlord, { ...validRoom, declareResidents: false })).rejects.toThrow(/everyone who lives here/);

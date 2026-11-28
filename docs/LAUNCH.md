@@ -7,7 +7,7 @@ Status as of the pre-launch pass on 9 November 2026. `[x]` is done and checked, 
 - [x] Lawyer review reported as done by the owner. The draft banner on `/terms` and `/privacy` now shows only while a setting is missing
 - [x] `NEXT_PUBLIC_GRIEVANCE_OFFICER` and `NEXT_PUBLIC_GRIEVANCE_EMAIL` set as plain variables in Vercel
 - [x] `LICENSE`: GNU AGPL v3. The footer links to the source. Keep the repository public and current with what is deployed
-- [ ] Be able to meet the response times the pages promise (24 hours to acknowledge, 15 days to resolve). Someone must read the grievance inbox daily
+- [ ] Be able to meet the response times the pages promise (24 hours to acknowledge, 7 days for general complaints, 36 hours for unlawful content, 3 hours for a court or government takedown notice, 2 hours for impersonation or private images). Before release: set `RESEND_API_KEY` and `EMAIL_FROM` with a verified sending domain, set `ALERT_EMAILS`, set `ADVISORY_EMAILS=1`, send a test report, and turn on phone notifications for the alert address and the grievance inbox. See `docs/INCIDENTS.md`
 - [ ] When either document changes, bump `POLICY_VERSION` and `POLICY_UPDATED` in `src/lib/legal.ts`. Everyone is then asked to agree again
 - [ ] Review the discriminatory-term lists in `src/lib/textGuard.ts` with someone who knows Gujarati usage
 

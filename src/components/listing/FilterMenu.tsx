@@ -78,9 +78,10 @@ export function FilterMenu() {
       </button>
 
       <AnimatePresence>
-        {open ? <div aria-hidden onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-void/70 sm:hidden" /> : null}
+        {open ? <div key="backdrop" aria-hidden onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-void/70 sm:hidden" /> : null}
         {open ? (
           <m.div
+            key="panel"
             id={panelId}
             role="dialog"
             aria-label="More filters"
@@ -99,7 +100,7 @@ export function FilterMenu() {
                       return (
                         <label
                           key={v}
-                          className={`cursor-pointer select-none rounded-full border px-3.5 py-1.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-lamp ${on ? "border-transparent bg-text text-void" : "border-line text-soft hover:border-line-strong hover:text-text"}`}
+                          className={`cursor-pointer select-none rounded-full border px-3.5 py-2.5 text-sm sm:py-1.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-lamp ${on ? "border-transparent bg-text text-void" : "border-line text-soft hover:border-line-strong hover:text-text"}`}
                         >
                           <input type="checkbox" checked={on} onChange={() => toggle(g.param, v)} className="sr-only" />
                           {(g.labels as Record<string, string>)[v] ?? v}
@@ -111,7 +112,7 @@ export function FilterMenu() {
               ))}
             </div>
             <div className="mt-4 flex shrink-0 items-center justify-between border-t border-line pt-4">
-              <button type="button" onClick={() => setPicked(readFrom(new URLSearchParams()))} className="text-sm text-soft underline-offset-4 hover:text-text hover:underline">
+              <button type="button" onClick={() => setPicked(readFrom(new URLSearchParams()))} className="py-2.5 text-sm text-soft underline-offset-4 hover:text-text hover:underline">
                 Clear all
               </button>
               <button type="button" onClick={() => apply(picked)} className="h-10 rounded-full bg-text px-6 text-sm font-medium text-void transition-colors hover:bg-white">

@@ -1,10 +1,12 @@
 "use client";
 
-import { LazyMotion, m } from "motion/react";
+import { LazyMotion } from "motion/react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Sticker } from "@/components/ui/Sticker";
-import { container, fadeUp } from "@/lib/motion";
+
+/** Position in the entrance sequence, read by the .rise class in globals.css. */
+const nth = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
 export function Hero() {
   const stage = useRef<HTMLElement>(null);
@@ -12,25 +14,25 @@ export function Hero() {
   return (
     <section ref={stage} className="relative isolate overflow-hidden">
       <div className="mx-auto grid max-w-6xl gap-12 px-6 pb-24 pt-36 md:min-h-[88svh] md:grid-cols-[1.35fr_1fr] md:items-end md:pb-28">
-        <m.div variants={container} initial="hidden" animate="show">
-          <m.p variants={fadeUp} className="index">
+        <div>
+          <p className="index rise" style={nth(0)}>
             ઘર · Ahmedabad + Gandhinagar
-          </m.p>
-          <m.h1 variants={fadeUp} className="display mt-6 text-[clamp(3rem,9.5vw,8.25rem)]">
+          </p>
+          <h1 className="display rise mt-6 text-[clamp(3rem,9.5vw,8.25rem)]" style={nth(1)}>
             Find a flat
             <br />
             that gets
             <br />
             <span className="text-lamp">how you live.</span>
-          </m.h1>
-          <m.p variants={fadeUp} className="mt-8 max-w-md text-[17px] leading-relaxed text-soft">
+          </h1>
+          <p className="rise mt-8 max-w-md text-[17px] leading-relaxed text-soft" style={nth(2)}>
             Landlords post their house rules. You post yours. We show who fits, and phone numbers open only after a yes. Broker nahi, bas rules.
-          </m.p>
-          <m.div variants={fadeUp} className="mt-9 flex flex-wrap gap-3">
+          </p>
+          <div className="rise mt-9 flex flex-wrap gap-3" style={nth(3)}>
             <Button href="/listings">Browse homes</Button>
             <Button href="/listings/new" variant="ghost">I have a flat to rent</Button>
-          </m.div>
-        </m.div>
+          </div>
+        </div>
 
         <LazyMotion features={() => import("@/components/motion/dragFeatures").then((mod) => mod.default)} strict>
         <div className="relative flex min-h-64 flex-wrap content-start gap-3 md:min-h-[26rem] md:block" aria-label="House rules you can move around">
