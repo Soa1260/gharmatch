@@ -13,6 +13,9 @@ const listing: ListingFacts = {
   alcohol: "NOT_ALLOWED",
   minLeaseMonths: 11,
   maxOccupants: 3,
+  stayType: "WHOLE_HOME",
+  currentResidents: null,
+  residentGroup: null,
   genderPolicy: "ANY",
   securityFeatures: ["CCTV"],
 };
@@ -31,6 +34,7 @@ const requirement: RequirementFacts = {
   occupants: 2,
   occupantGroup: "MEN",
   needsSecurity: false,
+  openTo: ["WHOLE_HOME"],
 };
 
 describe("matchListing", () => {
@@ -118,5 +122,38 @@ describe("matchListing: occupant group and security", () => {
     const r = matchListing({ ...requirement, needsSecurity: true }, listing);
     expect(r.matches.map((c) => c.code)).toContain("security");
     expect(r.score).toBe(100);
+  });
+});
+
+describe("matchListing: rooms in shared homes", () => {
+  const room = { ...listing, stayType: "PRIVATE_ROOM" as const, rent: 9000, maxOccupants: 1, currentResidents: 2, residentGroup: "WOMEN" as const };
+  const seeker = { ...requirement, openTo: ["PRIVATE_ROOM" as const], occupants: 1 };
+  const codes = (r: ReturnType<typeof matchListing>) => r.hardConflicts.map((c) => c.code);
+
+  it("flags a room for a search that wants a whole home, and a whole home for a room search", () => {
+    expect(codes(matchListing(requirement, room))).toContain("stayType");
+    expect(codes(matchListing(seeker, listing))).toContain("stayType");
+    expect(codes(matchListing(seeker, room))).not.toContain("stayType");
+  });
+
+  it("counts room rent once for each person against the budget", () => {
+    const one = matchListing({ ...seeker, budgetMax: 10000 }, room);
+    expect(codes(one)).not.toContain("budget");
+    const two = matchListing({ ...seeker, budgetMax: 10000, occupants: 2 }, { ...room, maxOccupants: 2 });
+    expect(two.hardConflicts.find((c) => c.code === "budget")?.text).toMatch(/per person \(₹18,000 for 2 people\)/);
+  });
+
+  it("limits a group to the free spots", () => {
+    const r = matchListing({ ...seeker, occupants: 2 }, room);
+    expect(r.hardConflicts.find((c) => c.code === "occupants")?.text).toBe("Only 1 spot is free; you listed 2.");
+  });
+
+  it("always says who already lives there", () => {
+    const text = (l: typeof room | (Omit<typeof room, "residentGroup"> & { residentGroup: "MEN" | null })) =>
+      matchListing(seeker, l).cautions.find((c) => c.code === "residents")?.text;
+    expect(text(room)).toMatch(/2 people who live there now: all women/);
+    expect(text({ ...room, currentResidents: 1, residentGroup: "MEN" })).toMatch(/1 person who lives there now: all men/);
+    expect(text({ ...room, currentResidents: 0, residentGroup: null })).toMatch(/No one lives there yet/);
+    expect(matchListing(requirement, listing).cautions.map((c) => c.code)).not.toContain("residents");
   });
 });

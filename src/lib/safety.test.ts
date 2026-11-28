@@ -62,7 +62,7 @@ describe("toBoardView", () => {
   const base = {
     id: "r1", group: "MEN" as const, city: "AHMEDABAD", areas: ["Bopal"], budgetMin: 14200, budgetMax: 18400,
     moveInDate: new Date("2026-12-10"), tenantType: "BACHELORS", diet: "NON_VEG",
-    intro: "Software engineer, quiet.", acceptsInvites: true, tenantName: "Rohan Kumar Verma",
+    intro: "Software engineer, quiet.", acceptsInvites: true, openTo: ["WHOLE_HOME"], tenantName: "Rohan Kumar Verma",
   };
   it("shows a first name and the intro for men", () => {
     const v = toBoardView(base);

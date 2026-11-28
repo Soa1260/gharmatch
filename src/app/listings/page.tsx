@@ -4,7 +4,7 @@ import { BrowseFilters } from "@/components/listing/BrowseFilters";
 import { ListingGrid } from "@/components/listing/ListingGrid";
 import type { ListingCardData } from "@/components/listing/ListingCard";
 import { Button } from "@/components/ui/Button";
-import { CITIES, type City } from "@/lib/domain";
+import { CITIES, STAY_TYPES, type City } from "@/lib/domain";
 import { FILTER_GROUPS, parseMulti } from "@/lib/filters";
 import { sampleListings } from "@/lib/sampleListings";
 import { getDb } from "@/server/db";
@@ -27,8 +27,11 @@ async function load(sp: Search): Promise<{ items: ListingCardData[]; sample: boo
   const cityParam = one(sp.city);
   const city = (CITIES as readonly string[]).includes(cityParam ?? "") ? (cityParam as City) : undefined;
   const multi = Object.fromEntries(FILTER_GROUPS.map((g) => [g.param, parseMulti(sp[g.param], g.values)]));
+  const stayParam = one(sp.stay);
+  const stayType = (STAY_TYPES as readonly string[]).includes(stayParam ?? "") ? stayParam : undefined;
   const filters = {
     city,
+    stayType,
     area: one(sp.area),
     bhk: num(one(sp.bhk)),
     maxRent: num(one(sp.max)),
@@ -46,6 +49,7 @@ async function load(sp: Search): Promise<{ items: ListingCardData[]; sample: boo
       (l) =>
         (!filters.city || l.city === filters.city) &&
         (!filters.area || l.area === filters.area) &&
+        (!filters.stayType || l.stayType === filters.stayType) &&
         (!filters.bhk || (filters.bhk === 3 ? l.bhk >= 3 : l.bhk === filters.bhk)) &&
         (!filters.maxRent || l.rent <= filters.maxRent) &&
         (!filters.genderPolicy?.length || filters.genderPolicy.includes(l.genderPolicy)) &&

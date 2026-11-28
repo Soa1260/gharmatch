@@ -1,5 +1,5 @@
-import type { City, DietPolicy, GenderPolicy, HabitPolicy, OccupantGroup, PetPolicy, TenantDiet, TenantType } from "./domain";
-import { CITY_LABEL } from "./domain";
+import type { City, DietPolicy, GenderPolicy, HabitPolicy, OccupantGroup, PetPolicy, StayType, TenantDiet, TenantType } from "./domain";
+import { CITY_LABEL, isSharedStay } from "./domain";
 import { label } from "./labels";
 
 export interface ListingFacts {
@@ -16,6 +16,10 @@ export interface ListingFacts {
   maxOccupants: number;
   genderPolicy: GenderPolicy;
   securityFeatures: string[];
+  stayType: StayType;
+  /** Rooms only: how many people live there now, and whether they are women, men or both. */
+  currentResidents: number | null;
+  residentGroup: OccupantGroup | null;
 }
 
 export interface RequirementFacts {
@@ -32,6 +36,7 @@ export interface RequirementFacts {
   occupants: number;
   occupantGroup: OccupantGroup;
   needsSecurity: boolean;
+  openTo: StayType[];
 }
 
 export interface Reason {
@@ -74,6 +79,29 @@ export function matchListing(req: RequirementFacts, listing: ListingFacts): Matc
     earned += outcome === true ? weight : outcome === "partial" ? weight / 2 : 0;
   };
 
+  const shared = isSharedStay(listing.stayType);
+  const stayName = label.stayType[listing.stayType].toLowerCase();
+  const wanted = req.openTo.map((s) => label.stayType[s].toLowerCase()).join(" or ");
+  // Counted only when rooms are involved, so the score of a whole home for a whole-home search is unchanged.
+  if (!req.openTo.includes(listing.stayType)) {
+    hard.push({ code: "stayType", text: `This is a ${stayName}. Your search is for a ${wanted}.` });
+    weigh(15, false);
+  } else if (shared) {
+    good.push({ code: "stayType", text: `A ${stayName}, which your search includes.` });
+    weigh(15, true);
+  }
+
+  if (shared) {
+    const count = listing.currentResidents ?? 0;
+    const who = listing.residentGroup === "WOMEN" ? "all women" : listing.residentGroup === "MEN" ? "all men" : "women and men";
+    caution.push({
+      code: "residents",
+      text: count === 0
+        ? "No one lives there yet, so you will not know who else moves in."
+        : `You would share this home with ${count} ${count === 1 ? "person" : "people"} who ${count === 1 ? "lives" : "live"} there now: ${who}.`,
+    });
+  }
+
   if (req.city !== listing.city) {
     hard.push({ code: "city", text: `This home is in ${CITY_LABEL[listing.city]}, outside the city you are searching in.` });
     weigh(20, false);
@@ -88,8 +116,11 @@ export function matchListing(req: RequirementFacts, listing: ListingFacts): Matc
     weigh(20, false);
   }
 
-  if (listing.rent > req.budgetMax) {
-    hard.push({ code: "budget", text: `Rent is ${inr(listing.rent)}, above your ${inr(req.budgetMax)} maximum.` });
+  // Room rent is per person, so a group pays it once for each of them. The budget is for the whole search.
+  const cost = shared ? listing.rent * req.occupants : listing.rent;
+  if (cost > req.budgetMax) {
+    const rentText = !shared ? inr(listing.rent) : req.occupants === 1 ? `${inr(listing.rent)} per person` : `${inr(listing.rent)} per person (${inr(cost)} for ${req.occupants} people)`;
+    hard.push({ code: "budget", text: `Rent is ${rentText}, above your ${inr(req.budgetMax)} maximum.` });
     weigh(20, false);
   } else {
     good.push({ code: "budget", text: "Rent is within your budget." });
@@ -174,7 +205,10 @@ export function matchListing(req: RequirementFacts, listing: ListingFacts): Matc
   }
 
   if (req.occupants > listing.maxOccupants) {
-    hard.push({ code: "occupants", text: `Maximum ${listing.maxOccupants} people; you listed ${req.occupants}.` });
+    const limit = shared
+      ? `Only ${listing.maxOccupants} ${listing.maxOccupants === 1 ? "spot is" : "spots are"} free`
+      : `Maximum ${listing.maxOccupants} people`;
+    hard.push({ code: "occupants", text: `${limit}; you listed ${req.occupants}.` });
     weigh(8, false);
   } else {
     weigh(8, true);

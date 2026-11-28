@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createListingAction, updateListingAction, type FormState } from "@/app/actions";
-import { AREAS, CITIES, CITY_LABEL, type City } from "@/lib/domain";
+import { AREAS, CITIES, CITY_LABEL, MAX_CURRENT_RESIDENTS, MAX_SPOTS_FREE, isSharedStay, type City } from "@/lib/domain";
 import { label } from "@/lib/labels";
 import { Field, FormMessage, KeptForm, Pills, Select, SubmitButton, TextArea, TextInput, yesNo } from "./Fields";
 
@@ -49,6 +49,14 @@ export interface ListingValues {
   requestsFrom: string;
   /** True once the poster has confirmed they may let the home. Not asked again on every edit. */
   authorisationDeclared: boolean;
+  stayType: string;
+  spotsFree: number | null;
+  currentResidents: number | null;
+  residentGroup: string | null;
+  residentOccupation: string | null;
+  roomLock: boolean | null;
+  bathroom: string | null;
+  residentsDeclared: boolean;
 }
 
 function Section({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
@@ -66,21 +74,35 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
   const editing = Boolean(initial);
   const [state, action, pending] = useActionState(editing ? updateListingAction : createListingAction, initialState);
   const [city, setCity] = useState<City>(initial?.city ?? "AHMEDABAD");
+  const [stayType, setStayType] = useState(initial?.stayType ?? "WHOLE_HOME");
+  const shared = isSharedStay(stayType);
+  const kind = shared ? "shared" : "whole";
+  const postedByOptions = opts(label.postedBy).filter((o) => shared || o.value !== "FLATMATE");
+  // Nothing is preselected where a wrong default would mislead the person reading the listing about their safety.
+  const chosen = (v: string | null | undefined) => (v ? [v] : []);
   const e = state.fieldErrors ?? {};
 
   return (
     <KeptForm action={action} pending={pending} className="mt-12 space-y-12">
       {initial ? <input type="hidden" name="listingId" value={initial.id} /> : null}
       <Section n="01" title="The home">
-        <TextInput name="title" label="Title" hint="For example: 2 BHK near Bopal Cross Road" maxLength={90} required defaultValue={initial?.title} error={e.title} />
+        {editing ? (
+          <Field label="What you are offering" hint="This cannot be changed after posting. To offer something else, delete this listing and post a new one.">
+            <p className="text-[15px]">{label.stayType[stayType as keyof typeof label.stayType]}</p>
+            <input type="hidden" name="stayType" value={stayType} />
+          </Field>
+        ) : (
+          <Pills name="stayType" label="What are you offering" options={opts(label.stayType)} defaultValue={["WHOLE_HOME"]} onChange={setStayType} error={e.stayType} />
+        )}
+        <TextInput name="title" label="Title" hint={shared ? "For example: Private room in a 3 BHK near Vastrapur lake" : "For example: 2 BHK near Bopal Cross Road"} maxLength={90} required defaultValue={initial?.title} error={e.title} />
         <div className="grid gap-5 sm:grid-cols-2">
           <Select name="city" label="City" defaultValue={initial?.city} onChange={(v) => setCity(v as City)} options={CITIES.map((c) => ({ value: c, label: CITY_LABEL[c] }))} />
           <Select key={city} name="area" label="Area" defaultValue={city === initial?.city ? initial?.area : undefined} error={e.area} options={AREAS[city].map((a) => ({ value: a, label: a }))} />
         </div>
         <div className="grid gap-5 sm:grid-cols-3">
-          <TextInput name="rent" label="Rent per month (₹)" type="number" inputMode="numeric" min={1000} required defaultValue={initial?.rent} error={e.rent} />
-          <TextInput name="deposit" label="Deposit (₹)" type="number" inputMode="numeric" min={0} required defaultValue={initial?.deposit} error={e.deposit} />
-          <TextInput name="bhk" label="Bedrooms" type="number" min={1} max={6} defaultValue={initial?.bhk ?? 2} required error={e.bhk} />
+          <TextInput name="rent" label={shared ? "Rent per person (₹)" : "Rent per month (₹)"} type="number" inputMode="numeric" min={1000} required defaultValue={initial?.rent} error={e.rent} />
+          <TextInput name="deposit" label={shared ? "Deposit per person (₹)" : "Deposit (₹)"} type="number" inputMode="numeric" min={0} required defaultValue={initial?.deposit} error={e.deposit} />
+          <TextInput name="bhk" label={shared ? "Bedrooms in the flat" : "Bedrooms"} type="number" min={1} max={6} defaultValue={initial?.bhk ?? 2} required error={e.bhk} />
         </div>
         <Pills name="furnishing" label="Furnishing" options={opts(label.furnishing)} defaultValue={[initial?.furnishing ?? "SEMI_FURNISHED"]} />
         <TextInput name="availableFrom" label="Available from" type="date" min={editing ? undefined : today()} required defaultValue={initial?.availableFrom} error={e.availableFrom} />
@@ -110,7 +132,7 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
       <Section n="03" title="House rules">
         <Pills name="dietPolicy" label="Food in the kitchen" options={opts(label.diet)} defaultValue={[initial?.dietPolicy ?? "NO_RESTRICTION"]} error={e.dietPolicy} />
         <Pills name="tenantTypes" label="Who can rent" multiple options={opts(label.tenantType)} defaultValue={initial?.tenantTypes ?? ["FAMILY", "BACHELORS"]} error={e.tenantTypes} />
-        <Pills name="genderPolicy" label="Open to" options={opts(label.gender)} defaultValue={[initial?.genderPolicy ?? "ANY"]} />
+        <Pills key={`gender-${kind}`} name="genderPolicy" label={shared ? "This room is open to" : "Open to"} options={opts(label.gender)} defaultValue={initial ? [initial.genderPolicy] : shared ? [] : ["ANY"]} error={e.genderPolicy} />
         <Pills name="pets" label="Pets" options={opts(label.pets)} defaultValue={[initial?.pets ?? "CASE_BY_CASE"]} />
         <Pills name="smoking" label="Smoking" options={opts(label.habit)} defaultValue={[initial?.smoking ?? "OUTDOORS_ONLY"]} />
         <Pills name="alcohol" label="Alcohol" options={opts(label.habit)} defaultValue={[initial?.alcohol ?? "NOT_ALLOWED"]} />
@@ -119,13 +141,26 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
         <div className="grid gap-5 sm:grid-cols-3">
           <TextInput name="minLeaseMonths" label="Minimum lease (months)" type="number" min={1} defaultValue={initial?.minLeaseMonths ?? 11} required error={e.minLeaseMonths} />
           <TextInput name="noticeDays" label="Notice (days)" type="number" min={0} defaultValue={initial?.noticeDays ?? 30} required error={e.noticeDays} />
-          <TextInput name="maxOccupants" label="Most people" type="number" min={1} defaultValue={initial?.maxOccupants ?? 3} required error={e.maxOccupants} />
+          {shared ? null : <TextInput name="maxOccupants" label="Most people" type="number" min={1} defaultValue={initial?.maxOccupants ?? 3} required error={e.maxOccupants} />}
         </div>
         <Pills name="parking" label="Parking" options={opts(label.parking)} defaultValue={[initial?.parking ?? "TWO_WHEELER"]} />
         <Pills name="wfhAllowed" label="Work from home" options={yesNo.slice().reverse()} defaultValue={[initial ? (initial.wfhAllowed ? "yes" : "no") : "yes"]} />
       </Section>
 
       <Section n="04" title="Living here">
+        {shared ? (
+          <>
+            <p className="max-w-lg text-sm text-faint">Anyone looking sees this before they can write to you. Describe the people who live there only by number and type. Never add names, ages or photos of them.</p>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextInput name="spotsFree" label="Spots free" type="number" min={1} max={MAX_SPOTS_FREE} defaultValue={initial?.spotsFree ?? 1} required error={e.spotsFree} />
+              <TextInput name="currentResidents" label="People living there now" hint="Count yourself if you live there. Enter 0 if no one does." type="number" min={0} max={MAX_CURRENT_RESIDENTS} defaultValue={initial?.currentResidents ?? undefined} required error={e.currentResidents} />
+            </div>
+            <Pills name="residentGroup" label="The people living there are (skip if no one does)" options={opts(label.residentGroup)} defaultValue={chosen(initial?.residentGroup)} error={e.residentGroup} />
+            <Pills name="residentOccupation" label="What they do (skip if no one lives there)" options={opts(label.residentOccupation)} defaultValue={chosen(initial?.residentOccupation)} error={e.residentOccupation} />
+            <Pills name="roomLock" label="Can the room be locked?" options={yesNo} defaultValue={initial?.roomLock == null ? [] : [initial.roomLock ? "yes" : "no"]} error={e.roomLock} />
+            <Pills name="bathroom" label="Bathroom" options={opts(label.bathroom)} defaultValue={chosen(initial?.bathroom)} error={e.bathroom} />
+          </>
+        ) : null}
         <Pills name="ownerLivesOnSite" label="Does the owner or family live in the same building?" options={yesNo} defaultValue={[initial?.ownerLivesOnSite ? "yes" : "no"]} />
         <TextInput name="occupancyNote" label="Who else lives in the flat or building (optional)" hint="For example: two other tenants in the flat, both women. Describe, never name." maxLength={200} defaultValue={initial?.occupancyNote ?? undefined} error={e.occupancyNote} />
         <Pills name="keyHolders" label="Who keeps duplicate keys" options={opts(label.keyHolders)} defaultValue={[initial?.keyHolders ?? "TENANT_ONLY"]} />
@@ -143,7 +178,7 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
       </Section>
 
       <Section n="06" title="Who is posting">
-        <Pills name="postedBy" label="You are posting this home as" options={opts(label.postedBy)} defaultValue={[initial?.postedBy ?? "OWNER"]} error={e.postedBy} />
+        <Pills key={`postedBy-${kind}`} name="postedBy" label="You are posting this home as" options={postedByOptions} defaultValue={[postedByOptions.some((o) => o.value === initial?.postedBy) ? initial!.postedBy : "OWNER"]} error={e.postedBy} />
         <Pills
           name="declareAuthorised"
           label="I own this home or the owner has authorised me to let it, and I will not take any fee, commission or token money from tenants"
@@ -151,6 +186,14 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
           defaultValue={[initial?.authorisationDeclared ? "yes" : "no"]}
           error={e.declareAuthorised}
         />
+        {shared ? (
+          <Pills
+            name="declareResidents"
+            label="The owner allows rooms to be let this way, and everyone who lives there now knows about this listing"
+            options={yesNo}
+            defaultValue={[initial?.residentsDeclared ? "yes" : "no"]}
+          />
+        ) : null}
         <p className="max-w-lg text-sm text-faint">Gharmatch is not for brokers. Tenants can report a listing that asks for a fee, and listings that do are removed.</p>
       </Section>
 

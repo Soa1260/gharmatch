@@ -49,10 +49,13 @@ export function Select({ name, label, options, error, defaultValue, onChange }: 
 }
 
 /** Pill choices that submit as form values. `multiple` allows several; otherwise exactly one. */
-export function Pills({ name, label, options, multiple = false, defaultValue, error }: { name: string; label: string; options: Array<{ value: string; label: string }>; multiple?: boolean; defaultValue?: string[]; error?: string }) {
+export function Pills({ name, label, options, multiple = false, defaultValue, error, onChange }: { name: string; label: string; options: Array<{ value: string; label: string }>; multiple?: boolean; defaultValue?: string[]; error?: string; onChange?: (v: string) => void }) {
   const id = useId();
   const [picked, setPicked] = useState<string[]>(defaultValue ?? (multiple ? [] : options[0] ? [options[0].value] : []));
-  const toggle = (v: string) => setPicked((p) => (multiple ? (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]) : [v]));
+  const toggle = (v: string) => {
+    setPicked((p) => (multiple ? (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]) : [v]));
+    onChange?.(v);
+  };
 
   return (
     <Field label={label} error={error}>

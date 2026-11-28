@@ -1,5 +1,6 @@
-import type { DietPolicy, GenderPolicy, HabitPolicy, OccupantGroup, PetPolicy, TenantDiet, TenantType, City } from "@/lib/domain";
-import { MAX_PENDING_PER_LISTING, MAX_PENDING_PER_TENANT, PAGE_SIZE } from "@/lib/domain";
+import type { DietPolicy, GenderPolicy, HabitPolicy, OccupantGroup, PetPolicy, StayType, TenantDiet, TenantType, City } from "@/lib/domain";
+import { MAX_PENDING_PER_LISTING, MAX_PENDING_PER_TENANT, PAGE_SIZE, isSharedStay } from "@/lib/domain";
+import { label } from "@/lib/labels";
 import { matchListing, type ListingFacts, type RequirementFacts } from "@/lib/matching";
 import { canInvite, toBoardView } from "@/lib/safety";
 import { interestMessageSchema } from "@/lib/schemas";
@@ -17,12 +18,12 @@ const UNOVERRIDABLE = new Set(["occupantGroup", "city", "tenantType"]);
 type ListingRow = {
   city: string; area: string; rent: number; availableFrom: Date; dietPolicy: string; tenantTypes: string[];
   pets: string; smoking: string; alcohol: string; minLeaseMonths: number; maxOccupants: number;
-  genderPolicy: string; securityFeatures: string[];
+  genderPolicy: string; securityFeatures: string[]; stayType: string; currentResidents: number | null; residentGroup: string | null;
 };
 type RequirementRow = {
   city: string; areas: string[]; budgetMax: number; moveInDate: Date; tenantType: string; diet: string;
   pets: string; smoking: string; alcohol: string; durationMonths: number; occupants: number;
-  occupantGroup: string; needsSecurity: boolean;
+  occupantGroup: string; needsSecurity: boolean; openTo: string[];
 };
 
 export function listingFacts(l: ListingRow): ListingFacts {
@@ -31,6 +32,7 @@ export function listingFacts(l: ListingRow): ListingFacts {
     dietPolicy: l.dietPolicy as DietPolicy, tenantTypes: l.tenantTypes as TenantType[], pets: l.pets as PetPolicy,
     smoking: l.smoking as HabitPolicy, alcohol: l.alcohol as HabitPolicy, minLeaseMonths: l.minLeaseMonths,
     maxOccupants: l.maxOccupants, genderPolicy: l.genderPolicy as GenderPolicy, securityFeatures: l.securityFeatures,
+    stayType: l.stayType as StayType, currentResidents: l.currentResidents, residentGroup: l.residentGroup as OccupantGroup | null,
   };
 }
 
@@ -40,6 +42,7 @@ export function requirementFacts(r: RequirementRow): RequirementFacts {
     tenantType: r.tenantType as TenantType, diet: r.diet as TenantDiet, hasPets: r.pets === "YES",
     smokes: r.smoking === "YES", drinks: r.alcohol === "YES", durationMonths: r.durationMonths,
     occupants: r.occupants, occupantGroup: r.occupantGroup as OccupantGroup, needsSecurity: r.needsSecurity,
+    openTo: r.openTo as StayType[],
   };
 }
 
@@ -47,12 +50,13 @@ const listingMatchSelect = {
   id: true, ownerId: true, status: true, expiresAt: true, city: true, area: true, rent: true, availableFrom: true,
   dietPolicy: true, tenantTypes: true, pets: true, smoking: true, alcohol: true, minLeaseMonths: true,
   maxOccupants: true, genderPolicy: true, securityFeatures: true, screeningQuestions: true, requestsFrom: true,
+  stayType: true, currentResidents: true, residentGroup: true,
 } as const;
 
 const requirementMatchSelect = {
   id: true, tenantId: true, status: true, city: true, areas: true, budgetMax: true, moveInDate: true,
   tenantType: true, diet: true, pets: true, smoking: true, alcohol: true, durationMonths: true,
-  occupants: true, occupantGroup: true, needsSecurity: true, acceptsInvites: true,
+  occupants: true, occupantGroup: true, needsSecurity: true, acceptsInvites: true, openTo: true,
 } as const;
 
 async function createInterest(
@@ -159,6 +163,14 @@ export async function inviteTenant(
   );
   if (!decision.allowed) throw new AppError("FORBIDDEN", decision.reason);
 
+  // A tenant may look at any kind of home and ask, but nobody is invited into a room they did not ask for.
+  if (!requirement.openTo.includes(listing.stayType)) {
+    throw new AppError("INVALID", `This search is not looking for a ${label.stayType[listing.stayType as StayType].toLowerCase()}.`);
+  }
+  // An uninvited message from a home where men live never reaches a woman looking alone or with other women.
+  if (isSharedStay(listing.stayType) && requirement.occupantGroup === "WOMEN" && (listing.residentGroup === "MEN" || listing.residentGroup === "MIXED")) {
+    throw new AppError("FORBIDDEN", "Women's searches cannot be invited to a shared home where men live. They can still find your listing and write to you.");
+  }
   const fixed = matchListing(requirementFacts(requirement), listingFacts(listing)).hardConflicts.filter((c) => UNOVERRIDABLE.has(c.code));
   if (fixed.length > 0) throw new AppError("INVALID", "This search does not fit your home's basic rules.");
   return createInterest(db, { listingId, requirementId, origin: "LANDLORD", message: input.message });
@@ -209,6 +221,7 @@ async function saveAgreedRules(db: Db, interestId: string) {
           dietPolicy: true, tenantTypes: true, genderPolicy: true, pets: true, smoking: true, alcohol: true, visitors: true,
           quietHours: true, minLeaseMonths: true, noticeDays: true, maxOccupants: true, parking: true, wfhAllowed: true,
           securityFeatures: true, cctvLocations: true, cctvAccess: true, ownerLivesOnSite: true, occupancyNote: true,
+          stayType: true, spotsFree: true, currentResidents: true, residentGroup: true, residentOccupation: true, roomLock: true, bathroom: true,
           keyHolders: true, ownerAccess: true, noticeHours: true,
         },
       },
@@ -259,7 +272,7 @@ export async function listMyInterests(db: Db, actor: Actor | null, box: "receive
       requirement: {
         select: {
           id: true, occupantGroup: true, city: true, areas: true, budgetMin: true, budgetMax: true, moveInDate: true,
-          tenantType: true, diet: true, intro: true, acceptsInvites: true, tenantId: true, tenant: { select: { name: true } },
+          tenantType: true, diet: true, intro: true, acceptsInvites: true, openTo: true, tenantId: true, tenant: { select: { name: true } },
         },
       },
     },
@@ -307,7 +320,7 @@ export async function listMyInterests(db: Db, actor: Actor | null, box: "receive
       id: r.requirement.id, group: r.requirement.occupantGroup as OccupantGroup, city: r.requirement.city,
       areas: r.requirement.areas, budgetMin: r.requirement.budgetMin, budgetMax: r.requirement.budgetMax,
       moveInDate: r.requirement.moveInDate, tenantType: r.requirement.tenantType, diet: r.requirement.diet,
-      intro: r.requirement.intro, acceptsInvites: r.requirement.acceptsInvites, tenantName: r.requirement.tenant.name,
+      intro: r.requirement.intro, acceptsInvites: r.requirement.acceptsInvites, openTo: r.requirement.openTo, tenantName: r.requirement.tenant.name,
     }),
     viewerIsTenant: r.requirement.tenantId === user.id,
   }));

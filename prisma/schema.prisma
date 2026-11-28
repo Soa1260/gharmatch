@@ -177,6 +177,17 @@ model Listing {
   screeningQuestions String[]    @default([])
   /** ANYONE, ESTABLISHED (account at least a week old) or ID_CHECKED (identity checked by our team). */
   requestsFrom     String        @default("ANYONE")
+  /** WHOLE_HOME, PRIVATE_ROOM or SHARED_ROOM. For the two room types, rent and deposit are per person. Never changes after posting. */
+  stayType         String        @default("WHOLE_HOME")
+  /** Room types only from here to residentsDeclaredAt. People who live there are described by number and type, never named. */
+  spotsFree          Int?
+  currentResidents   Int?
+  residentGroup      String?
+  residentOccupation String?
+  roomLock           Boolean?
+  bathroom           String?
+  /** When the poster confirmed the owner allows it and the people living there know about the listing. */
+  residentsDeclaredAt DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
@@ -221,6 +232,8 @@ model Requirement {
   durationMonths Int
   occupants      Int
   occupantGroup  String            @default("MEN")
+  /** Which stay types this search wants. Rooms are only matched for people who ask for them. */
+  openTo         String[]          @default(["WHOLE_HOME"])
   needsSecurity  Boolean           @default(false)
   acceptsInvites Boolean           @default(true)
   intro          String

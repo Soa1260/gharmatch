@@ -11,6 +11,7 @@ export function LivingDisclosures({
   ownerAccess,
   noticeHours,
   visitors,
+  shared = false,
 }: {
   ownerLivesOnSite: boolean;
   occupancyNote: string | null;
@@ -18,10 +19,12 @@ export function LivingDisclosures({
   ownerAccess: string;
   noticeHours: number;
   visitors: string;
+  /** A room in a shared home: the people living there are already listed above, so this row only adds to that. */
+  shared?: boolean;
 }) {
   const rows: Array<[string, string]> = [
     ["Owner on site", ownerLivesOnSite ? "The owner or family lives in the same building" : "The owner does not live on site"],
-    ["Who else lives here", occupancyNote ?? "Nothing more declared"],
+    [shared ? "More about the household" : "Who else lives here", occupancyNote ?? "Nothing more declared"],
     ["Duplicate keys", pick(label.keyHolders, keyHolders)],
     ["Owner access", `${pick(label.ownerAccess, ownerAccess)}${ownerAccess === "WITH_NOTICE" ? `, at least ${noticeHours} hours before` : ""}`],
     ["Visitors", pick(label.visitors, visitors)],

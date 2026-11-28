@@ -19,6 +19,9 @@ const listing: ListingFacts = {
   alcohol: "NOT_ALLOWED",
   minLeaseMonths: 11,
   maxOccupants: 3,
+  stayType: "WHOLE_HOME",
+  currentResidents: null,
+  residentGroup: null,
   genderPolicy: "ANY",
   securityFeatures: ["BUILDING_ACCESS_CONTROL", "CCTV"],
 };
@@ -37,6 +40,7 @@ const base: RequirementFacts = {
   occupants: 2,
   occupantGroup: "MEN",
   needsSecurity: true,
+  openTo: ["WHOLE_HOME"],
 };
 
 const rules = ["Vegetarian food only", "No smoking or alcohol", "Pets: ask first", "Gated society, CCTV", "11 month minimum lease"];

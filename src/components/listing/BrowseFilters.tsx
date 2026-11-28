@@ -4,7 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { FilterMenu } from "./FilterMenu";
 import { Chips } from "@/components/ui/Chips";
-import { AREAS, CITIES, CITY_LABEL, type City } from "@/lib/domain";
+import { AREAS, CITIES, CITY_LABEL, STAY_TYPES, type City } from "@/lib/domain";
+import { label } from "@/lib/labels";
 
 /** Filters live in the URL, so every search can be shared and the page stays server-rendered. */
 export function BrowseFilters() {
@@ -32,6 +33,12 @@ export function BrowseFilters() {
         value={city}
         onChange={(v) => set("city", v)}
         options={[{ value: "", label: "Both cities" }, ...CITIES.map((c) => ({ value: c, label: CITY_LABEL[c] }))]}
+      />
+      <Chips
+        label="Kind of home"
+        value={params.get("stay") ?? ""}
+        onChange={(v) => set("stay", v)}
+        options={[{ value: "", label: "Any" }, ...STAY_TYPES.map((s) => ({ value: s, label: label.stayType[s] }))]}
       />
       <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
         <Chips

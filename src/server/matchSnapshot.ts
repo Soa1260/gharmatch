@@ -7,6 +7,11 @@ export interface AgreedRules {
   version: 1;
   acceptedAt: string;
   listing: { title: string; city: string; area: string; rent: number; deposit: number; bhk: number; furnishing: string; availableFrom: string };
+  /** Present only for a room in a shared home. Rent and deposit above are then per person. */
+  shared?: {
+    stayType: string; spotsFree: number | null; currentResidents: number | null; residentGroup: string | null;
+    residentOccupation: string | null; roomLock: boolean | null; bathroom: string | null;
+  };
   rules: {
     diet: string; tenantTypes: string[]; genderPolicy: string; pets: string; smoking: string; alcohol: string;
     visitors: string; quietHours: string | null; minLeaseMonths: number; noticeDays: number; maxOccupants: number;
@@ -25,6 +30,8 @@ export interface SnapshotSource {
   quietHours: string | null; minLeaseMonths: number; noticeDays: number; maxOccupants: number; parking: string; wfhAllowed: boolean;
   securityFeatures: string[]; cctvLocations: string | null; cctvAccess: string | null; ownerLivesOnSite: boolean;
   occupancyNote: string | null; keyHolders: string; ownerAccess: string; noticeHours: number;
+  stayType: string; spotsFree: number | null; currentResidents: number | null; residentGroup: string | null;
+  residentOccupation: string | null; roomLock: boolean | null; bathroom: string | null;
 }
 
 export function buildAgreedRules(l: SnapshotSource, firstMessage: string, acceptedAt: Date): AgreedRules {
@@ -41,6 +48,14 @@ export function buildAgreedRules(l: SnapshotSource, firstMessage: string, accept
       securityFeatures: l.securityFeatures, cctvLocations: l.cctvLocations, cctvAccess: l.cctvAccess, ownerLivesOnSite: l.ownerLivesOnSite,
       occupancyNote: l.occupancyNote, keyHolders: l.keyHolders, ownerAccess: l.ownerAccess, noticeHours: l.noticeHours,
     },
+    ...(l.stayType === "WHOLE_HOME"
+      ? {}
+      : {
+          shared: {
+            stayType: l.stayType, spotsFree: l.spotsFree, currentResidents: l.currentResidents, residentGroup: l.residentGroup,
+            residentOccupation: l.residentOccupation, roomLock: l.roomLock, bathroom: l.bathroom,
+          },
+        }),
     firstMessage,
   };
 }

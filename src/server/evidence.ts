@@ -16,6 +16,8 @@ export async function buildSnapshot(db: Db, reporterId: string, type: TargetType
       select: {
         id: true, slug: true, ownerId: true, title: true, description: true, city: true, area: true, rent: true,
         deposit: true, genderPolicy: true, status: true, flagged: true, createdAt: true, updatedAt: true,
+        postedBy: true, stayType: true, spotsFree: true, currentResidents: true, residentGroup: true, residentOccupation: true,
+        occupancyNote: true, roomLock: true, bathroom: true, residentsDeclaredAt: true,
         owner: { select: { createdAt: true, emailVerified: true, status: true } },
       },
     });

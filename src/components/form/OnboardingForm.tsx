@@ -31,7 +31,7 @@ export function OnboardingForm({
         defaultValue={initial.phone}
         error={e.phone}
       />
-      <Pills name="roles" label="I want to" multiple defaultValue={initial.roles} options={[{ value: "tenant", label: "Find a home" }, { value: "landlord", label: "Rent out a home" }]} error={e.isTenant} />
+      <Pills name="roles" label="I want to" multiple defaultValue={initial.roles} options={[{ value: "tenant", label: "Find a home" }, { value: "landlord", label: "Rent out a home or a room" }]} error={e.isTenant} />
       {needsAgreement ? (
         <label className="flex items-start gap-3 rounded-xl border border-line p-4 text-sm leading-relaxed text-soft">
           <input type="checkbox" name="acceptTerms" value="yes" required className="mt-1 size-4 shrink-0 accent-[var(--color-lamp)]" />

@@ -19,7 +19,7 @@ export default async function EditSearch({ params }: { params: Promise<{ id: str
     id: r.id, occupantGroup: r.occupantGroup, tenantType: r.tenantType, city: r.city as City, occupants: r.occupants,
     areas: r.areas, budgetMin: r.budgetMin, budgetMax: r.budgetMax, moveInDate: r.moveInDate.toISOString().slice(0, 10),
     durationMonths: r.durationMonths, diet: r.diet, hasPets: r.pets === "YES", smokes: r.smoking === "YES",
-    drinks: r.alcohol === "YES", needsSecurity: r.needsSecurity, acceptsInvites: r.acceptsInvites, intro: r.intro,
+    drinks: r.alcohol === "YES", needsSecurity: r.needsSecurity, acceptsInvites: r.acceptsInvites, intro: r.intro, openTo: r.openTo,
   };
 
   return (

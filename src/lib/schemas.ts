@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   AREAS, CITIES, DIET_POLICIES, FURNISHING, GENDER_POLICIES, HABIT_POLICIES, KEY_HOLDERS, OCCUPANT_GROUPS, OWNER_ACCESS, PARKING,
-  PET_POLICIES, POSTED_BY, MAX_SCREENING_QUESTIONS, REQUESTS_FROM, SECURITY_FEATURES, TENANT_DIETS, TENANT_TYPES, VISITOR_POLICIES, REPORT_CATEGORIES,
+  PET_POLICIES, POSTED_BY, BATHROOMS, MAX_CURRENT_RESIDENTS, MAX_SPOTS_FREE, RESIDENT_OCCUPATIONS, STAY_TYPES, isSharedStay, MAX_SCREENING_QUESTIONS, REQUESTS_FROM, SECURITY_FEATURES, TENANT_DIETS, TENANT_TYPES, VISITOR_POLICIES, REPORT_CATEGORIES,
 } from "./domain";
 import { asksForMoney, containsContactInfo } from "./safety";
 import { GUARD_MESSAGE, checkText } from "./textGuard";
@@ -40,7 +40,17 @@ export const listingSchema = z
     description: messageText(20, 1500),
     dietPolicy: z.enum(DIET_POLICIES),
     tenantTypes: z.array(z.enum(TENANT_TYPES)).min(1).max(TENANT_TYPES.length),
-    genderPolicy: z.enum(GENDER_POLICIES).default("ANY"),
+    // Optional here so that a shared home can insist on an explicit choice. A whole home falls back to "ANY" below.
+    genderPolicy: z.enum(GENDER_POLICIES).optional(),
+    stayType: z.enum(STAY_TYPES).default("WHOLE_HOME"),
+    spotsFree: z.number().int().min(1).max(MAX_SPOTS_FREE).optional(),
+    currentResidents: z.number().int().min(0).max(MAX_CURRENT_RESIDENTS).optional(),
+    residentGroup: z.enum(OCCUPANT_GROUPS).optional(),
+    residentOccupation: z.enum(RESIDENT_OCCUPATIONS).optional(),
+    roomLock: z.boolean().optional(),
+    bathroom: z.enum(BATHROOMS).optional(),
+    // Checked by the service, like the authorisation declaration below.
+    declareResidents: z.boolean().default(false),
     securityFeatures: z.array(z.enum(SECURITY_FEATURES)).max(SECURITY_FEATURES.length).default([]),
     pets: z.enum(PET_POLICIES),
     smoking: z.enum(HABIT_POLICIES),
@@ -51,7 +61,7 @@ export const listingSchema = z
     noticeDays: z.number().int().min(0).max(180),
     parking: z.enum(PARKING),
     wfhAllowed: z.boolean(),
-    maxOccupants: z.number().int().min(1).max(12),
+    maxOccupants: z.number().int().min(1).max(12).optional(),
     mapsLink: z.string().trim().min(5, "Paste a Google Maps link or coordinates.").max(600),
     addressLine: messageText(5, 200),
     cctvLocations: safeText(3, 200).optional(),
@@ -80,6 +90,44 @@ export const listingSchema = z
   .refine((v) => v.ownerAccess !== "WITH_NOTICE" || v.noticeHours >= 12, {
     path: ["noticeHours"],
     message: "Give at least 12 hours notice before the owner or maintenance enters.",
+  })
+  .superRefine((v, ctx) => {
+    const need = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    if (!isSharedStay(v.stayType)) {
+      if (v.maxOccupants === undefined) need("maxOccupants", "Fill this in.");
+      if (v.postedBy === "FLATMATE") need("postedBy", "Only a room in a shared home can be posted by a flatmate.");
+      return;
+    }
+    if (v.spotsFree === undefined) need("spotsFree", "Say how many spots are free.");
+    if (v.currentResidents === undefined) need("currentResidents", "Say how many people live here now. Enter 0 if no one does.");
+    if (v.roomLock === undefined) need("roomLock", "Say whether the room can be locked.");
+    if (v.bathroom === undefined) need("bathroom", "Say whether the bathroom is shared.");
+    if (v.genderPolicy === undefined) need("genderPolicy", "Choose who this room is open to.");
+    if (v.postedBy === "FLATMATE" && v.currentResidents === 0) need("currentResidents", "As a flatmate who lives here, count yourself too.");
+    if ((v.currentResidents ?? 0) === 0) return;
+    if (v.residentGroup === undefined) need("residentGroup", "Say whether the people living here are women, men or both.");
+    if (v.residentOccupation === undefined) need("residentOccupation", "Say whether the people living here study or work.");
+    // A home offered as women only or men only must not already have anyone else living in it.
+    const only = v.genderPolicy === "WOMEN_ONLY" ? "WOMEN" : v.genderPolicy === "MEN_ONLY" ? "MEN" : null;
+    if (only && v.residentGroup && v.residentGroup !== only) {
+      need("genderPolicy", only === "WOMEN" ? "A women-only room needs a home where only women live." : "A men-only room needs a home where only men live.");
+    }
+  })
+  .transform((v) => {
+    const shared = isSharedStay(v.stayType);
+    const lived = shared && (v.currentResidents ?? 0) > 0;
+    return {
+      ...v,
+      genderPolicy: v.genderPolicy ?? ("ANY" as const),
+      // For a room, the most people who can take it is the number of free spots.
+      maxOccupants: (shared ? v.spotsFree : v.maxOccupants) as number,
+      spotsFree: shared ? (v.spotsFree as number) : null,
+      currentResidents: shared ? (v.currentResidents as number) : null,
+      residentGroup: lived ? (v.residentGroup ?? null) : null,
+      residentOccupation: lived ? (v.residentOccupation ?? null) : null,
+      roomLock: shared ? (v.roomLock as boolean) : null,
+      bathroom: shared ? (v.bathroom ?? null) : null,
+    };
   });
 
 export type ListingInput = z.infer<typeof listingSchema>;
@@ -93,6 +141,7 @@ export const requirementSchema = z
     moveInDate: futureish,
     tenantType: z.enum(TENANT_TYPES),
     occupantGroup: z.enum(OCCUPANT_GROUPS),
+    openTo: z.array(z.enum(STAY_TYPES)).min(1).max(STAY_TYPES.length).default(["WHOLE_HOME"]),
     diet: z.enum(TENANT_DIETS),
     hasPets: z.boolean(),
     smokes: z.boolean(),

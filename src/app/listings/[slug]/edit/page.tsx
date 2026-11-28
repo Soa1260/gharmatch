@@ -31,6 +31,8 @@ export default async function EditListing({ params }: { params: Promise<{ slug: 
     cctvLocations: l.cctvLocations, cctvAccess: l.cctvAccess, occupancyNote: l.occupancyNote,
     ownerLivesOnSite: l.ownerLivesOnSite, keyHolders: l.keyHolders, ownerAccess: l.ownerAccess, noticeHours: l.noticeHours,
     postedBy: l.postedBy, screeningQuestions: l.screeningQuestions, requestsFrom: l.requestsFrom, authorisationDeclared: l.authorisationDeclaredAt !== null,
+    stayType: l.stayType, spotsFree: l.spotsFree, currentResidents: l.currentResidents, residentGroup: l.residentGroup,
+    residentOccupation: l.residentOccupation, roomLock: l.roomLock, bathroom: l.bathroom, residentsDeclared: l.residentsDeclaredAt !== null,
   };
 
   return (

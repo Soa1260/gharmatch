@@ -50,7 +50,12 @@ export const label = {
     FAMILY_MEMBER: "I am the owner's family member",
     CARETAKER: "I am the caretaker",
     AGENT: "I am an authorised agent",
+    FLATMATE: "I live here now, as a flatmate",
   },
+  stayType: { WHOLE_HOME: "Whole home", PRIVATE_ROOM: "Private room", SHARED_ROOM: "Shared room" },
+  residentGroup: { WOMEN: "All women", MEN: "All men", MIXED: "Women and men" },
+  residentOccupation: { STUDENTS: "Students", WORKING: "Working", BOTH: "Students and working people" },
+  bathroom: { OWN: "Not shared with others in the flat", SHARED: "Shared" },
   requestsFrom: {
     ANYONE: "Anyone with an account",
     ESTABLISHED: "Accounts at least a week old",
@@ -61,6 +66,7 @@ export const label = {
     FAMILY_MEMBER: "Posted by the owner's family member",
     CARETAKER: "Posted by the caretaker",
     AGENT: "Posted by an agent acting for the owner",
+    FLATMATE: "Posted by a flatmate who lives here now",
   },
   ownershipDoc: {
     PROPERTY_TAX_RECEIPT: "municipal property-tax receipt",
@@ -90,3 +96,13 @@ export function pick(dict: Dict, key: string): string {
 }
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+/** One line about who already lives in a shared home. Numbers and types only, never names. */
+export function residentsLine(count: number, group: string | null, occupation: string | null): string {
+  if (count <= 0) return "No one lives here yet";
+  const who = [
+    group ? pick(label.residentGroup, group).toLowerCase() : null,
+    occupation ? pick(label.residentOccupation, occupation).toLowerCase() : null,
+  ].filter(Boolean);
+  return `${count} ${count === 1 ? "person" : "people"} now${who.length ? `: ${who.join(", ")}` : ""}`;
+}

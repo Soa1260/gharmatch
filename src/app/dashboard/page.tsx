@@ -9,7 +9,7 @@ import { SAFETY_TIPS_LANDLORD } from "@/lib/trust";
 import { VisitActionButton } from "@/components/dashboard/VisitActionButton";
 import { AppealForm, TrustedShare, VisitConfirm, VisitPlanner } from "@/components/dashboard/VisitForms";
 import { EmergencyStrip } from "@/components/site/EmergencyStrip";
-import { PAGE_SIZE } from "@/lib/domain";
+import { PAGE_SIZE, isSharedStay } from "@/lib/domain";
 import { inr, label, pick } from "@/lib/labels";
 import { mapsOpenUrl } from "@/lib/location";
 import { getContactsForInterest, getLocationForInterest, type Contact, type ExactLocation } from "@/server/contacts";
@@ -247,7 +247,7 @@ export default async function Dashboard() {
                 <li key={l.id} className={row}>
                   <div>
                     <Link href={`/listings/${l.slug}`} className="font-display text-lg font-semibold tracking-tight hover:underline">{l.title}</Link>
-                    <p className="mt-1 font-mono text-xs text-faint">{inr(l.rent)} · {l.area} · {l.status.toLowerCase()}{l.flagged ? " · under review" : ""}{l.status === "ACTIVE" ? ` · ${Math.max(daysLeft, 0)} days left` : ""}</p>
+                    <p className="mt-1 font-mono text-xs text-faint">{inr(l.rent)}{isSharedStay(l.stayType) ? ` per person · ${pick(label.stayType, l.stayType).toLowerCase()}` : ""} · {l.area} · {l.status.toLowerCase()}{l.flagged ? " · under review" : ""}{l.status === "ACTIVE" ? ` · ${Math.max(daysLeft, 0)} days left` : ""}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {needsConfirm ? <form action={listingStatusAction}><input type="hidden" name="listingId" value={l.id} /><input type="hidden" name="confirm" value="yes" /><Btn tone="solid">Still available</Btn></form> : null}

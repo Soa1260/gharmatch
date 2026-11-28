@@ -129,7 +129,7 @@ export async function listVisits(db: Db, actor: Actor | null) {
     const group = groupByInterest.get(interestOf.get(r.id) ?? "") ?? "MEN";
     const visitor = asTenant
       ? "You"
-      : toBoardView({ id: r.id, group: group as "WOMEN" | "MEN" | "MIXED", city: "", areas: [], budgetMin: 0, budgetMax: 0, moveInDate: new Date(), tenantType: "", diet: "", intro: "", acceptsInvites: true, tenantName: r.tenant.name }).displayName;
+      : toBoardView({ id: r.id, group: group as "WOMEN" | "MEN" | "MIXED", city: "", areas: [], budgetMin: 0, budgetMax: 0, moveInDate: new Date(), tenantType: "", diet: "", intro: "", acceptsInvites: true, openTo: [], tenantName: r.tenant.name }).displayName;
     return {
       id: r.id, status: r.status, scheduledAt: r.scheduledAt, companion: r.companion, note: r.note,
       representativeName: r.representativeName, representativeRole: r.representativeRole,

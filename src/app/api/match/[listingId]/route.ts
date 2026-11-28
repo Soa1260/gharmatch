@@ -20,7 +20,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ listingId:
       select: {
         id: true, ownerId: true, city: true, area: true, rent: true, availableFrom: true, dietPolicy: true,
         tenantTypes: true, pets: true, smoking: true, alcohol: true, minLeaseMonths: true, maxOccupants: true,
-        genderPolicy: true, securityFeatures: true,
+        genderPolicy: true, securityFeatures: true, stayType: true, currentResidents: true, residentGroup: true,
       },
     }),
     db.requirement.findMany({
@@ -30,7 +30,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ listingId:
       select: {
         id: true, city: true, areas: true, budgetMin: true, budgetMax: true, moveInDate: true, tenantType: true,
         diet: true, pets: true, smoking: true, alcohol: true, durationMonths: true, occupants: true,
-        occupantGroup: true, needsSecurity: true, intro: true,
+        occupantGroup: true, needsSecurity: true, openTo: true, intro: true,
       },
     }),
   ]);

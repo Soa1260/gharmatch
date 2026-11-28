@@ -68,6 +68,7 @@ export interface RequirementRecord {
   diet: string;
   intro: string;
   acceptsInvites: boolean;
+  openTo: string[];
   tenantName: string | null;
 }
 
@@ -80,6 +81,7 @@ export interface BoardRequirement {
   moveInMonth: string;
   tenantType: string;
   diet: string;
+  openTo: string[];
   intro: string | null;
   displayName: string;
 }
@@ -102,6 +104,7 @@ export function toBoardView(req: RequirementRecord): BoardRequirement {
     moveInMonth: req.moveInDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
     tenantType: req.tenantType,
     diet: req.diet,
+    openTo: req.openTo,
     intro: womenInvolved ? null : req.intro,
     displayName: womenInvolved ? "Verified tenant" : first || "Tenant",
   };

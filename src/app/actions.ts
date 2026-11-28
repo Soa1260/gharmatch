@@ -60,17 +60,24 @@ const int = (f: FormData, k: string) => {
 };
 const bool = (f: FormData, k: string) => f.get(k) === "yes";
 const list = (f: FormData, k: string) => f.getAll(k).map(String);
+/** For fields that only some forms show: absent or blank means "not given" and the schema decides if that is allowed. */
+const optional = (f: FormData, k: string) => str(f, k) || undefined;
+const optionalInt = (f: FormData, k: string) => (str(f, k) === "" ? undefined : Number(str(f, k)));
+const optionalBool = (f: FormData, k: string) => (str(f, k) === "" ? undefined : bool(f, k));
 
 function listingFromForm(f: FormData) {
   return {
     title: str(f, "title"), city: str(f, "city"), area: str(f, "area"),
     rent: int(f, "rent"), deposit: int(f, "deposit"), bhk: int(f, "bhk"),
     furnishing: str(f, "furnishing"), availableFrom: str(f, "availableFrom"), description: str(f, "description"),
-    dietPolicy: str(f, "dietPolicy"), tenantTypes: list(f, "tenantTypes"), genderPolicy: str(f, "genderPolicy") || "ANY",
+    dietPolicy: str(f, "dietPolicy"), tenantTypes: list(f, "tenantTypes"), genderPolicy: optional(f, "genderPolicy"),
+    stayType: str(f, "stayType") || "WHOLE_HOME", spotsFree: optionalInt(f, "spotsFree"), currentResidents: optionalInt(f, "currentResidents"),
+    residentGroup: optional(f, "residentGroup"), residentOccupation: optional(f, "residentOccupation"),
+    roomLock: optionalBool(f, "roomLock"), bathroom: optional(f, "bathroom"), declareResidents: bool(f, "declareResidents"),
     securityFeatures: list(f, "securityFeatures"), pets: str(f, "pets"), smoking: str(f, "smoking"),
     alcohol: str(f, "alcohol"), visitors: str(f, "visitors"), quietHours: str(f, "quietHours") || undefined,
     minLeaseMonths: int(f, "minLeaseMonths"), noticeDays: int(f, "noticeDays"), parking: str(f, "parking"),
-    wfhAllowed: bool(f, "wfhAllowed"), maxOccupants: int(f, "maxOccupants"),
+    wfhAllowed: bool(f, "wfhAllowed"), maxOccupants: optionalInt(f, "maxOccupants"),
     mapsLink: str(f, "mapsLink"), addressLine: str(f, "addressLine"),
     cctvLocations: str(f, "cctvLocations") || undefined, cctvAccess: str(f, "cctvAccess") || undefined,
     noPrivateCameras: bool(f, "noPrivateCameras"), occupancyNote: str(f, "occupancyNote") || undefined,
@@ -87,7 +94,7 @@ function requirementFromForm(f: FormData) {
     city: str(f, "city"), areas: list(f, "areas"), budgetMin: int(f, "budgetMin"), budgetMax: int(f, "budgetMax"),
     moveInDate: str(f, "moveInDate"), tenantType: str(f, "tenantType"), occupantGroup: str(f, "occupantGroup"),
     diet: str(f, "diet"), hasPets: bool(f, "hasPets"), smokes: bool(f, "smokes"), drinks: bool(f, "drinks"),
-    needsSecurity: bool(f, "needsSecurity"), acceptsInvites: bool(f, "acceptsInvites"),
+    needsSecurity: bool(f, "needsSecurity"), acceptsInvites: bool(f, "acceptsInvites"), openTo: list(f, "openTo"),
     durationMonths: int(f, "durationMonths"), occupants: int(f, "occupants"), intro: str(f, "intro"),
   };
 }

@@ -74,7 +74,7 @@ export async function listBoard(db: Db, actor: Actor | null, filters: { city?: C
     },
     select: {
       id: true, occupantGroup: true, city: true, areas: true, budgetMin: true, budgetMax: true,
-      moveInDate: true, tenantType: true, diet: true, intro: true, acceptsInvites: true,
+      moveInDate: true, tenantType: true, diet: true, intro: true, acceptsInvites: true, openTo: true,
       tenant: { select: { name: true } },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -87,7 +87,7 @@ export async function listBoard(db: Db, actor: Actor | null, filters: { city?: C
       toBoardView({
         id: r.id, group: r.occupantGroup as "WOMEN" | "MEN" | "MIXED", city: r.city, areas: r.areas,
         budgetMin: r.budgetMin, budgetMax: r.budgetMax, moveInDate: r.moveInDate, tenantType: r.tenantType,
-        diet: r.diet, intro: r.intro, acceptsInvites: r.acceptsInvites, tenantName: r.tenant.name,
+        diet: r.diet, intro: r.intro, acceptsInvites: r.acceptsInvites, openTo: r.openTo, tenantName: r.tenant.name,
       }),
     ),
     nextCursor: rows.length > PAGE_SIZE ? (page[page.length - 1]?.id ?? null) : null,

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { LISTING_LIFETIME_DAYS, MAX_LIVE_LISTINGS, PAGE_SIZE, type City } from "@/lib/domain";
+import { LISTING_LIFETIME_DAYS, MAX_LIVE_LISTINGS, PAGE_SIZE, isSharedStay, type City } from "@/lib/domain";
 import { listingSchema, type ListingInput } from "@/lib/schemas";
 import { scamSignals } from "@/lib/safety";
 import { approximate, checkLocation } from "@/lib/location";
@@ -40,6 +40,14 @@ function requireDeclaration(input: ListingInput, alreadyDeclared: boolean) {
   if (!alreadyDeclared && !input.declareAuthorised) throw new AppError("INVALID", DECLARATION_MESSAGE);
 }
 
+const RESIDENTS_MESSAGE =
+  "Tick the box to confirm the owner allows rooms to be let this way, and that everyone who lives here now knows about this listing.";
+
+/** A room is somebody else's home too, so the poster confirms once that the owner and the residents are aware. */
+function requireResidentsDeclaration(input: ListingInput, alreadyDeclared: boolean) {
+  if (isSharedStay(input.stayType) && !alreadyDeclared && !input.declareResidents) throw new AppError("INVALID", RESIDENTS_MESSAGE);
+}
+
 /** Counts homes that are live or paused. Expired and deleted homes do not count. `exceptId` leaves one home out. */
 async function liveCount(db: Db, ownerId: string, exceptId?: string) {
   return db.listing.count({ where: { ownerId, status: { in: ["ACTIVE", "PAUSED"] }, ...(exceptId ? { id: { not: exceptId } } : {}) } });
@@ -75,7 +83,8 @@ async function locate(input: ListingInput, resolver: Resolver) {
 }
 
 function toData(input: ListingInput) {
-  const { mapsLink: _mapsLink, noPrivateCameras: _noPrivateCameras, declareAuthorised: _declareAuthorised, ...rest } = input;
+  const { mapsLink: _mapsLink, noPrivateCameras: _noPrivateCameras, declareAuthorised: _declareAuthorised, declareResidents: _declareResidents, ...rest } = input;
+  void _declareResidents;
   void _mapsLink;
   void _noPrivateCameras;
   void _declareAuthorised;
@@ -90,6 +99,7 @@ export async function createListing(db: Db, limiter: RateLimiter, actor: Actor |
   const input = listingSchema.parse(raw);
   requirePhoneForLandlord(input, user.hasPhoneOnFile);
   requireDeclaration(input, false);
+  requireResidentsDeclaration(input, false);
   requireRoom(await liveCount(db, user.id));
   await enforce(limiter, "locate", user.id);
   const { point, status } = await locate(input, resolver);
@@ -109,6 +119,7 @@ export async function createListing(db: Db, limiter: RateLimiter, actor: Actor |
           locationStatus: status,
           locationCheckedAt: new Date(),
           authorisationDeclaredAt: new Date(),
+          residentsDeclaredAt: isSharedStay(input.stayType) ? new Date() : null,
           flagged: guardFlag(input) || status === "FAR_FROM_AREA",
         },
         select: { id: true, slug: true },
@@ -123,7 +134,7 @@ export async function createListing(db: Db, limiter: RateLimiter, actor: Actor |
 async function ownedListing(db: Db, userId: string, listingId: string) {
   const listing = await db.listing.findUnique({
     where: { id: listingId },
-    select: { id: true, ownerId: true, status: true, flagged: true, authorisationDeclaredAt: true },
+    select: { id: true, ownerId: true, status: true, flagged: true, authorisationDeclaredAt: true, stayType: true, residentsDeclaredAt: true },
   });
   if (!listing || listing.ownerId !== userId || listing.status === "DELETED") {
     throw new AppError("NOT_FOUND", "Listing not found.");
@@ -139,14 +150,20 @@ export async function updateListing(db: Db, actor: Actor | null, listingId: stri
   const user = await requireActiveUser(db, actor);
   const existing = await ownedListing(db, user.id, listingId);
   const input = listingSchema.parse(raw);
+  // People who already asked did so for one kind of offer, so it cannot be swapped underneath them.
+  if (input.stayType !== existing.stayType) {
+    throw new AppError("INVALID", "A listing cannot change between a whole home, a private room and a shared room. Delete it and post a new one.");
+  }
   requirePhoneForLandlord(input, user.hasPhoneOnFile);
   requireDeclaration(input, existing.authorisationDeclaredAt !== null);
+  requireResidentsDeclaration(input, existing.residentsDeclaredAt !== null);
   const { point, status } = await locate(input, resolver);
   return db.listing.update({
     where: { id: listingId },
     data: {
       ...toData(input),
       ...(existing.authorisationDeclaredAt === null ? { authorisationDeclaredAt: new Date() } : {}),
+      ...(isSharedStay(input.stayType) && existing.residentsDeclaredAt === null ? { residentsDeclaredAt: new Date() } : {}),
       lat: point.lat,
       lng: point.lng,
       locationStatus: status,
@@ -196,6 +213,7 @@ const publicSelect = {
   genderPolicy: true, securityFeatures: true, pets: true, smoking: true, alcohol: true, visitors: true,
   quietHours: true, minLeaseMonths: true, noticeDays: true, parking: true, wfhAllowed: true, maxOccupants: true,
   lastConfirmedAt: true, postedBy: true, screeningQuestions: true, requestsFrom: true,
+  stayType: true, spotsFree: true, currentResidents: true, residentGroup: true, residentOccupation: true, roomLock: true, bathroom: true,
   cctvLocations: true, cctvAccess: true, occupancyNote: true, ownerLivesOnSite: true, keyHolders: true,
   ownerAccess: true, noticeHours: true, locationStatus: true, locationCheckedAt: true,
   ownershipReviewedAt: true, ownershipDocType: true,
@@ -217,6 +235,7 @@ export interface BrowseFilters {
   minRent?: number;
   maxRent?: number;
   bhk?: number;
+  stayType?: string;
   furnishing?: string[];
   dietPolicy?: string[];
   genderPolicy?: string[];
@@ -237,6 +256,7 @@ export async function browseListings(db: Db, f: BrowseFilters) {
       ...(f.city ? { city: f.city } : {}),
       ...(f.area ? { area: f.area } : {}),
       ...(f.bhk ? { bhk: f.bhk } : {}),
+      ...(f.stayType ? { stayType: f.stayType } : {}),
       ...(f.genderPolicy?.length ? { genderPolicy: { in: f.genderPolicy } } : {}),
       ...(f.furnishing?.length ? { furnishing: { in: f.furnishing } } : {}),
       ...(f.dietPolicy?.length ? { dietPolicy: { in: f.dietPolicy } } : {}),

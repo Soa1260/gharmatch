@@ -7,8 +7,10 @@ import { VisitTools } from "@/components/listing/VisitTools";
 import { LivingDisclosures } from "@/components/listing/LivingDisclosures";
 import { MapSection } from "@/components/listing/MapSection";
 import { SafetyAssessment } from "@/components/listing/SafetyAssessment";
+import { SharedHome } from "@/components/listing/SharedHome";
 import { TrustIndicators } from "@/components/listing/TrustIndicators";
 import { EmergencyStrip } from "@/components/site/EmergencyStrip";
+import { isSharedStay } from "@/lib/domain";
 import { inr, label, pick } from "@/lib/labels";
 import { approximate, areaCentre, type Point } from "@/lib/location";
 import { SAFETY_TIPS_ALL, SAFETY_TIPS_WOMEN } from "@/lib/safety";
@@ -34,10 +36,13 @@ function sampleDetail(slug: string): Detail | null {
     id: s.slug, slug: s.slug, title: s.title, city: s.city as Detail["city"], area: s.area, rent: s.rent, deposit: s.rent * 2, bhk: s.bhk,
     furnishing: s.furnishing, availableFrom: new Date(Date.now() + 12 * 86_400_000),
     description: "Sample text for design review. Real listings carry the landlord's own description of the home and the lane.",
-    dietPolicy: s.dietPolicy, tenantTypes: ["FAMILY", "BACHELORS", "WORKING_WOMEN"], genderPolicy: s.genderPolicy,
+    dietPolicy: s.dietPolicy, tenantTypes: isSharedStay(s.stayType) ? s.tenantTypes : ["FAMILY", "BACHELORS", "WORKING_WOMEN"], genderPolicy: s.genderPolicy,
     securityFeatures: s.securityFeatures, pets: "CASE_BY_CASE", smoking: "OUTDOORS_ONLY", alcohol: "NOT_ALLOWED",
     visitors: "DAYTIME_ONLY", quietHours: "After 10 pm", minLeaseMonths: 11, noticeDays: 30, parking: "TWO_WHEELER",
-    wfhAllowed: true, maxOccupants: 3, lastConfirmedAt: new Date(), postedBy: "OWNER", screeningQuestions: ["How many people will live here?"], requestsFrom: "ANYONE", photos: [],
+    wfhAllowed: true, maxOccupants: isSharedStay(s.stayType) ? 1 : 3,
+    stayType: s.stayType, currentResidents: s.currentResidents, residentGroup: s.residentGroup,
+    spotsFree: isSharedStay(s.stayType) ? 1 : null, residentOccupation: isSharedStay(s.stayType) ? "WORKING" : null,
+    roomLock: isSharedStay(s.stayType) ? true : null, bathroom: isSharedStay(s.stayType) ? "SHARED" : null, lastConfirmedAt: new Date(), postedBy: "OWNER", screeningQuestions: ["How many people will live here?"], requestsFrom: "ANYONE", photos: [],
     cctvLocations: "Main gate and parking (sample)", cctvAccess: "Society committee only (sample)", occupancyNote: "Sample text: two other tenants in the building, all families.",
     ownerLivesOnSite: false, keyHolders: "TENANT_ONLY", ownerAccess: "WITH_NOTICE", noticeHours: 24,
     locationStatus: "MATCHES_AREA", locationCheckedAt: new Date(), ownershipReviewedAt: null, ownershipDocType: null,
@@ -63,7 +68,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!found) return { title: "Home not found", robots: { index: false } };
   const l = found.listing;
   return {
-    title: `${l.bhk} BHK in ${l.area}, ${l.city === "AHMEDABAD" ? "Ahmedabad" : "Gandhinagar"}: ${inr(l.rent)}`,
+    title: `${isSharedStay(l.stayType) ? `${pick(label.stayType, l.stayType)} in a ` : ""}${l.bhk} BHK in ${l.area}, ${l.city === "AHMEDABAD" ? "Ahmedabad" : "Gandhinagar"}: ${inr(l.rent)}${isSharedStay(l.stayType) ? " per person" : ""}`,
     description: `${l.title}. ${pick(label.furnishing, l.furnishing)}, ${pick(label.diet, l.dietPolicy).toLowerCase()}. See the house rules and how they fit you.`,
     robots: found.sample ? { index: false } : undefined,
   };
@@ -75,6 +80,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
   if (!found) notFound();
   const { listing: l, sample, approx } = found;
   const inspection = l.inspections[0] ?? null;
+  const shared = isSharedStay(l.stayType);
 
   const rules: Array<[string, string]> = [
     ["Food", pick(label.diet, l.dietPolicy)],
@@ -88,7 +94,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
     ["Lease", `${l.minLeaseMonths} months minimum, ${l.noticeDays} days notice`],
     ["Parking", pick(label.parking, l.parking)],
     ["Work from home", l.wfhAllowed ? "Allowed" : "Not allowed"],
-    ["Most people", String(l.maxOccupants)],
+    shared ? ["Spots free", String(l.maxOccupants)] : ["Most people", String(l.maxOccupants)],
   ];
 
   return (
@@ -100,15 +106,29 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
 
       <div className="mt-10 grid gap-12 lg:grid-cols-[1.5fr_1fr]">
         <div>
-          <p className="index">{l.area}, {l.city === "AHMEDABAD" ? "Ahmedabad" : "Gandhinagar"} · {l.bhk} BHK · {pick(label.furnishing, l.furnishing)}</p>
+          <p className="index">{l.area}, {l.city === "AHMEDABAD" ? "Ahmedabad" : "Gandhinagar"} · {shared ? `${pick(label.stayType, l.stayType)} in a ` : ""}{l.bhk} BHK · {pick(label.furnishing, l.furnishing)}</p>
           <h1 className="display mt-4 text-4xl sm:text-6xl">{l.title}</h1>
-          <p className="mt-6 font-mono text-3xl">{inr(l.rent)}<span className="text-base text-faint"> / month</span></p>
-          <p className="mt-1 font-mono text-sm text-faint">Deposit {inr(l.deposit)} · Available {l.availableFrom.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+          <p className="mt-6 font-mono text-3xl">{inr(l.rent)}<span className="text-base text-faint">{shared ? " per person / month" : " / month"}</span></p>
+          <p className="mt-1 font-mono text-sm text-faint">Deposit {inr(l.deposit)}{shared ? " per person" : ""} · Available {l.availableFrom.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
           <p className="mt-8 max-w-2xl whitespace-pre-line text-[17px] leading-relaxed text-soft">{l.description}</p>
           <p className="mt-6 text-sm text-faint">
             {pick(label.postedByPublic, l.postedBy)}.
-            {l.postedBy === "AGENT" ? " No fee or commission is allowed. Never pay anyone before you have seen the home, and report a request for money." : ""}
+            {l.postedBy === "AGENT" || l.postedBy === "FLATMATE" ? " No fee or commission is allowed. Never pay anyone before you have seen the home, and report a request for money." : ""}
           </p>
+
+          {shared ? (
+            <SharedHome
+              stayType={l.stayType}
+              spotsFree={l.spotsFree}
+              currentResidents={l.currentResidents}
+              residentGroup={l.residentGroup}
+              residentOccupation={l.residentOccupation}
+              roomLock={l.roomLock}
+              bathroom={l.bathroom}
+              genderPolicy={l.genderPolicy}
+              ownerLivesOnSite={l.ownerLivesOnSite}
+            />
+          ) : null}
 
           <h2 className="index mt-14">House rules</h2>
           <dl className="mt-4 divide-y divide-line border-y border-line">
@@ -143,6 +163,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               ownerAccess={l.ownerAccess}
               noticeHours={l.noticeHours}
               visitors={l.visitors}
+              shared={shared}
             />
           </div>
 

@@ -3,7 +3,8 @@
 import { m } from "motion/react";
 import Link from "next/link";
 import { fadeUp, spring } from "@/lib/motion";
-import { inr, label, pick } from "@/lib/labels";
+import { isSharedStay } from "@/lib/domain";
+import { inr, label, pick, residentsLine } from "@/lib/labels";
 import { Slider } from "./Slider";
 
 export interface ListingCardData {
@@ -17,6 +18,9 @@ export interface ListingCardData {
   dietPolicy: string;
   genderPolicy: string;
   securityFeatures: string[];
+  stayType: string;
+  currentResidents: number | null;
+  residentGroup: string | null;
   /** Public photo URLs, cover first. Empty means generated art is shown. */
   photos: string[];
   /** Development previews only: how many art slides to show when there are no photos. */
@@ -25,7 +29,9 @@ export interface ListingCardData {
 
 export function ListingCard({ listing, sample = false }: { listing: ListingCardData; sample?: boolean }) {
   const href = `/listings/${listing.slug}`;
+  const shared = isSharedStay(listing.stayType);
   const chips = [
+    ...(shared ? [residentsLine(listing.currentResidents ?? 0, listing.residentGroup, null).replace(" now", " there")] : []),
     pick(label.furnishing, listing.furnishing),
     pick(label.diet, listing.dietPolicy),
     ...(listing.genderPolicy !== "ANY" ? [pick(label.gender, listing.genderPolicy)] : []),
@@ -37,7 +43,7 @@ export function ListingCard({ listing, sample = false }: { listing: ListingCardD
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
           <Slider images={listing.photos} seed={listing.slug} title={listing.title} artSlides={listing.artSlides} href={href} className="absolute inset-0" />
           <div className="pointer-events-none absolute left-3 top-3 z-10 flex gap-2">
-            <span className="rounded-full bg-void/70 px-3 py-1 text-xs backdrop-blur">{listing.bhk} BHK</span>
+            <span className="rounded-full bg-void/70 px-3 py-1 text-xs backdrop-blur">{shared ? `${pick(label.stayType, listing.stayType)} · ${listing.bhk} BHK` : `${listing.bhk} BHK`}</span>
             {sample ? <span className="rounded-full bg-lamp/90 px-3 py-1 text-xs font-medium text-void">Sample</span> : null}
           </div>
           {listing.securityFeatures.length > 0 ? (
@@ -49,7 +55,7 @@ export function ListingCard({ listing, sample = false }: { listing: ListingCardD
         <Link href={href} className="block px-2 pb-2 pt-4">
           <div className="flex items-baseline justify-between gap-4">
             <h3 className="font-display text-lg font-semibold leading-tight tracking-tight">{listing.title}</h3>
-            <p className="shrink-0 font-mono text-[15px] text-text">{inr(listing.rent)}</p>
+            <p className="shrink-0 text-right font-mono text-[15px] text-text">{inr(listing.rent)}{shared ? <span className="block text-[11px] text-faint">per person</span> : null}</p>
           </div>
           <p className="mt-1 text-sm text-faint">
             {listing.area}, {listing.city === "AHMEDABAD" ? "Ahmedabad" : "Gandhinagar"}

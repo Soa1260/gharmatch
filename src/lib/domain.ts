@@ -58,9 +58,18 @@ export const REPORT_CATEGORIES = [
   "PROPERTY_SAFETY_VIOLATION", "SUSPICIOUS_REPRESENTATIVE", "FINANCIAL_FRAUD", "BROKER_OR_FEE", "OCCUPANCY_VIOLATION", "DISCRIMINATION", "OTHER",
 ] as const;
 
-/** Who is posting the home. Shown on the listing so a tenant knows who they are dealing with. */
-export const POSTED_BY = ["OWNER", "FAMILY_MEMBER", "CARETAKER", "AGENT"] as const;
+/** Who is posting the home. Shown on the listing so a tenant knows who they are dealing with. FLATMATE is for rooms only. */
+export const POSTED_BY = ["OWNER", "FAMILY_MEMBER", "CARETAKER", "AGENT", "FLATMATE"] as const;
 export type PostedBy = (typeof POSTED_BY)[number];
+
+/** What is on offer. For the two room types the rent is per person. */
+export const STAY_TYPES = ["WHOLE_HOME", "PRIVATE_ROOM", "SHARED_ROOM"] as const;
+export type StayType = (typeof STAY_TYPES)[number];
+export const isSharedStay = (stayType: string) => stayType !== "WHOLE_HOME";
+export const RESIDENT_OCCUPATIONS = ["STUDENTS", "WORKING", "BOTH"] as const;
+export const BATHROOMS = ["OWN", "SHARED"] as const;
+export const MAX_SPOTS_FREE = 6;
+export const MAX_CURRENT_RESIDENTS = 11;
 /** One account can have at most this many homes live or paused at once. Stops one account running a whole portfolio. */
 export const MAX_LIVE_LISTINGS = 5;
 

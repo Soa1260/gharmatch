@@ -63,6 +63,7 @@ export default async function Board({ searchParams }: { searchParams: Promise<{ 
             <p className="mt-3 font-mono text-sm">{r.budgetBand}</p>
             <p className="mt-1 text-sm text-faint">{r.areas.join(", ")} · from {r.moveInMonth}</p>
             <p className="mt-3 text-sm text-soft">{pick(label.tenantType, r.tenantType)} · {r.diet.toLowerCase().replace("_", "-")}</p>
+            <p className="mt-1 text-sm text-faint">Looking for: {r.openTo.map((s) => pick(label.stayType, s).toLowerCase()).join(", ")}</p>
             {r.intro ? <p className="mt-3 text-[15px] text-soft">{r.intro}</p> : null}
             {active.length > 0 ? <InviteForm requirementId={r.id} listings={active} /> : null}
             <div className="mt-4"><ReportButton targetType="REQUIREMENT" targetId={r.id} /></div>
