@@ -11,6 +11,22 @@ describe("parseCoordinates", () => {
     expect(parseCoordinates("https://www.google.com/maps/place/X/data=!3d23.0302!4d72.4711")).toEqual({ lat: 23.0302, lng: 72.4711 });
     expect(parseCoordinates("https://www.google.com/maps?q=23.0302,72.4711")).toEqual({ lat: 23.0302, lng: 72.4711 });
   });
+  it("reads a shared dropped pin, with its plus sign", () => {
+    const pin = { lat: 23.0302, lng: 72.4711 };
+    expect(parseCoordinates("https://www.google.com/maps/search/23.030200,+72.471100?entry=tts")).toEqual(pin);
+    expect(parseCoordinates("https://www.google.com/maps/search/23.030200%2C+72.471100")).toEqual(pin);
+    expect(parseCoordinates("https://maps.google.com/?q=23.030200,+72.471100")).toEqual(pin);
+  });
+  it("takes the pin in a search link, not the centre of the map on screen", () => {
+    expect(parseCoordinates("https://www.google.com/maps/search/23.030200,+72.471100/@23.1000,72.6000,15z")).toEqual({ lat: 23.0302, lng: 72.4711 });
+  });
+  it("reads coordinates copied with brackets", () => {
+    expect(parseCoordinates("(23.0302, 72.4711)")).toEqual({ lat: 23.0302, lng: 72.4711 });
+  });
+  it("does not guess a position from a link that only names a place", () => {
+    expect(parseCoordinates("https://www.google.com/maps?q=Some+Society,+Ahmedabad&ftid=0x395e8479e05f1901:0x16cbb1101e5729a3")).toBeNull();
+    expect(parseCoordinates("https://www.google.com/maps/place/Some+Society/data=!4m2!3m1!1s0x395e8479e05f1901:0x16cbb1101e5729a3")).toBeNull();
+  });
   it("returns null for text without coordinates", () => {
     expect(parseCoordinates("near the big temple")).toBeNull();
     expect(parseCoordinates("123.5, 400.2")).toBeNull();

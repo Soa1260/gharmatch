@@ -112,8 +112,8 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
       <Section n="02" title="Location">
         <TextInput
           name="mapsLink"
-          label="Google Maps link"
-          hint="Open the home in Google Maps, tap Share, copy the link and paste it here. Coordinates like 23.0302, 72.4711 also work. We check the pin is inside your city and near your area."
+          label="Map position of the home"
+          hint="Best way: in the Google Maps app, touch and hold an empty spot right beside the building until a red pin appears. Copy the two numbers shown for the pin, like 23.0302, 72.4711, and paste them here. A link to a named place often does not work. We check the pin is inside your city and near your area."
           required
           defaultValue={initial?.mapsLink}
           error={e.mapsLink}

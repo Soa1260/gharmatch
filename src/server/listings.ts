@@ -74,7 +74,7 @@ async function locate(input: ListingInput, resolver: Resolver) {
   if (!point) {
     throw new AppError(
       "INVALID",
-      "We could not find a location in that link. Open the home in Google Maps, tap Share, copy the link and paste it here. You can also paste coordinates like 23.0302, 72.4711.",
+      "We could not read a position from that link. A link to a named place often does not include one. In the Google Maps app, touch and hold an empty spot right beside the building until a red pin appears. Copy the two numbers shown for the pin and paste them here, like 23.0302, 72.4711.",
     );
   }
   const check = checkLocation(input.city, input.area, point);

@@ -85,13 +85,19 @@ export function checkLocation(city: City, area: string, p: Point): LocationCheck
 
 const NUM = "(-?\\d{1,3}\\.\\d{3,})";
 
+/** What may sit between the two numbers inside a link: a comma, then perhaps spaces or "+" signs. */
+const URL_SEP = "(?:,|%2C)(?:\\s|\\+|%20|%2B)*";
+
 /** Pulls coordinates out of pasted text: "23.03, 72.46", or a full Google Maps URL in its usual shapes. */
 export function parseCoordinates(input: string): Point | null {
-  const text = input.trim();
+  // Some apps copy a pin as "(23.03, 72.46)".
+  const text = input.trim().replace(/^\(([^()]*)\)$/, "$1").trim();
   const patterns = [
     new RegExp(`!3d${NUM}!4d${NUM}`),
+    // A shared dropped pin: /maps/search/23.03,+72.46. This must come before "@", which is only the map's centre.
+    new RegExp(`/maps/(?:search|place)/${NUM}${URL_SEP}${NUM}(?=[/?&#]|$)`),
     new RegExp(`@${NUM},${NUM}`),
-    new RegExp(`[?&](?:q|ll|query|destination|center)=${NUM}(?:,|%2C)\\s*${NUM}`, "i"),
+    new RegExp(`[?&](?:q|ll|query|destination|center)=${NUM}${URL_SEP}${NUM}`, "i"),
     new RegExp(`^${NUM}\\s*[,\\s]\\s*${NUM}$`),
   ];
   for (const re of patterns) {
