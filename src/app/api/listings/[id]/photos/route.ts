@@ -6,7 +6,7 @@ import { AppError } from "@/server/errors";
 import { addPhoto } from "@/server/photos";
 import { PostgresRateLimiter } from "@/server/rateLimit";
 import { currentActor } from "@/server/session";
-import { getStorage } from "@/server/storage";
+import { StorageError, getStorage, safeCode } from "@/server/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const status = e.code === "UNAUTHENTICATED" ? 401 : e.code === "NOT_FOUND" ? 404 : e.code === "RATE_LIMITED" ? 429 : 400;
       return NextResponse.json({ error: e.message }, { status });
     }
-    console.error(JSON.stringify({ level: "error", msg: "photo upload failed" }));
+    if (e instanceof StorageError) {
+      console.error(JSON.stringify({ level: "error", msg: "photo upload failed", at: "storage", status: e.status, code: e.code }));
+      return NextResponse.json(
+        { error: "We could not save your photo. This is a fault on our side, not with your photo. Your home is still posted. Please try again later." },
+        { status: 502 },
+      );
+    }
+    const name = safeCode(e instanceof Error ? e.name : undefined);
+    console.error(JSON.stringify({ level: "error", msg: "photo upload failed", at: "other", name, code: safeCode((e as { code?: unknown } | null)?.code) }));
     return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 }
