@@ -220,6 +220,7 @@ export async function requirementStatusAction(f: FormData) {
 }
 
 export async function reportAction(_: FormState, f: FormData): Promise<FormState> {
+  let held = false;
   try {
     const actor = await currentActor();
     const filed = await fileReport(getDb(), limiter(), actor, {
@@ -228,12 +229,16 @@ export async function reportAction(_: FormState, f: FormData): Promise<FormState
       incidentAt: str(f, "incidentAt") || undefined,
     });
     // Listing pages are cached for an hour. Anything just paused must leave the public page now, not later.
-    if (filed.held) revalidatePath("/listings/[slug]", "page");
+    held = filed.held;
+    if (held) revalidatePath("/listings/[slug]", "page");
     // The report is already saved and any hold applied. Emails go out after the reply, so a slow mail service delays nobody.
     after(() => sendReportAlerts(getDb(), getNotifier(), filed, actor!.id));
   } catch (e) {
     return toState(e);
   }
+  // A hold takes the reported home or search off the page the reporter is on, and the form with it. The
+  // confirmation therefore gets a page of its own. Outside the try, because redirect works by throwing.
+  if (held) redirect("/report-received");
   return { ok: "Thank you. We review safety reports first." };
 }
 
