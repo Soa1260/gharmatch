@@ -2,6 +2,9 @@ import { DELETED_RECORD_DAYS, FINGERPRINT_RETENTION_DAYS } from "@/lib/domain";
 import { hashEmail } from "@/lib/emailHash";
 import { requireActiveUser, type Actor } from "./actor";
 import type { Db } from "./db";
+import { purgeRemovedPhotos } from "./photos";
+import { getStorage, type PhotoStorage } from "./storage";
+import { cancelOpenVisits, visitsInvolving } from "./visits";
 
 /** How many reports about this person, their homes or their searches are still open or were upheld. Dismissed ones do not count. */
 async function liveReportsAbout(db: Db, userId: string): Promise<number> {
@@ -29,7 +32,7 @@ async function liveReportsAbout(db: Db, userId: string): Promise<number> {
  * upheld, a one-way keyed fingerprint of the email (not the email) is kept on the shell for up to a year. It lets us
  * recognise a return under the same address. Nothing readable is kept.
  */
-export async function deleteAccount(db: Db, actor: Actor | null) {
+export async function deleteAccount(db: Db, actor: Actor | null, storage: PhotoStorage | null = getStorage()) {
   const user = await requireActiveUser(db, actor);
   const reports = await liveReportsAbout(db, user.id);
   let emailHash: string | null = null;
@@ -38,6 +41,7 @@ export async function deleteAccount(db: Db, actor: Actor | null) {
     if (row?.email) emailHash = hashEmail(row.email);
   }
   await db.$transaction([
+    cancelOpenVisits(db, visitsInvolving(user.id)),
     db.interest.updateMany({
       where: { status: "PENDING", OR: [{ listing: { ownerId: user.id } }, { requirement: { tenantId: user.id } }] },
       data: { status: "WITHDRAWN", respondedAt: new Date() },
@@ -58,6 +62,8 @@ export async function deleteAccount(db: Db, actor: Actor | null) {
       data: { actorId: user.id, action: "ACCOUNT_DELETED", targetType: "USER", targetId: user.id, detail: `open or upheld reports: ${reports}` },
     }),
   ]);
+  // 4. Files go after the account is safely gone. Anything that fails is retried by the daily job.
+  await purgeRemovedPhotos(db, storage, { ownerId: user.id }).catch(() => console.error(JSON.stringify({ level: "error", msg: "photo cleanup failed" })));
 }
 
 /** Removes emptied accounts. Ones holding a fingerprint stay a year, the rest 30 days. Anyone who filed a report stays. */

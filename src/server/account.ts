@@ -6,6 +6,7 @@ import type { Db } from "./db";
 import { AppError, isUniqueViolation } from "./errors";
 import { buildSnapshot } from "./evidence";
 import { enforce, type RateLimiter } from "./rateLimit";
+import { cancelOpenVisits } from "./visits";
 
 export async function saveProfile(db: Db, actor: Actor | null, raw: unknown) {
   const user = await requireActiveUser(db, actor);
@@ -49,6 +50,7 @@ export async function blockUser(db: Db, actor: Actor | null, targetId: string) {
     },
     data: { status: "WITHDRAWN", respondedAt: new Date() },
   });
+  await cancelOpenVisits(db, { OR: [{ tenantId: user.id, listing: { ownerId: targetId } }, { tenantId: targetId, listing: { ownerId: user.id } }] });
 }
 
 /** The people you blocked. Only the date is shown, because naming someone a woman blocked before they replied would undo their privacy. */

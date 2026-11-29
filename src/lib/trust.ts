@@ -27,7 +27,7 @@ export function trustLines(t: TenantTrust): Array<{ text: string; tone: "good" |
   lines.push(
     t.accountAgeDays < ESTABLISHED_ACCOUNT_DAYS
       ? { text: "New account, made this week", tone: "warn" }
-      : { text: `Member since ${t.memberSince.toLocaleDateString("en-IN", { month: "short", year: "numeric" })}`, tone: "plain" },
+      : { text: `Member since ${t.memberSince.toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}`, tone: "plain" },
   );
   lines.push(t.idChecked ? { text: "ID checked by our team", tone: "good" } : { text: "ID not checked", tone: "plain" });
   lines.push(

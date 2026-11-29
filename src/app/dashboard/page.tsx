@@ -13,6 +13,7 @@ import { ADVISORY_POINTS } from "@/lib/advisory";
 import { PAGE_SIZE, isSharedStay } from "@/lib/domain";
 import { inr, label, pick } from "@/lib/labels";
 import { mapsOpenUrl } from "@/lib/location";
+import { IST } from "@/lib/time";
 import { getContactsForInterest, getLocationForInterest, type Contact, type ExactLocation } from "@/server/contacts";
 import { getDb } from "@/server/db";
 import { listAppealable } from "@/server/incidents";
@@ -51,7 +52,7 @@ export default async function Dashboard() {
           where: { tenantId: me.id, status: { not: "DELETED" } },
           orderBy: { createdAt: "desc" },
           take: PAGE_SIZE,
-          select: { id: true, city: true, areas: true, budgetMax: true, status: true, occupantGroup: true },
+          select: { id: true, city: true, areas: true, budgetMax: true, status: true, occupantGroup: true, flagged: true },
         })
       : Promise.resolve([]),
     listMyInterests(db, actor, "received"),
@@ -88,7 +89,7 @@ export default async function Dashboard() {
       }),
   );
   const [visits, appealable] = await Promise.all([listVisits(db, actor), listAppealable(db, actor)]);
-  const fmtWhen = (dt: Date) => dt.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const fmtWhen = (dt: Date) => dt.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: IST });
   const womenInvolved = searches.some((s) => s.occupantGroup !== "MEN");
   const row = "flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5";
 
@@ -270,7 +271,7 @@ export default async function Dashboard() {
             {searches.length === 0 ? <li className="text-sm text-faint">No searches yet.</li> : null}
             {searches.map((s) => (
               <li key={s.id} className={row}>
-                <p className="font-display text-lg font-semibold tracking-tight">{s.areas.slice(0, 3).join(", ")} <span className="font-mono text-xs font-normal text-faint">up to {inr(s.budgetMax)} · {s.status.toLowerCase()}</span></p>
+                <p className="font-display text-lg font-semibold tracking-tight">{s.areas.slice(0, 3).join(", ")} <span className="font-mono text-xs font-normal text-faint">up to {inr(s.budgetMax)} · {s.status.toLowerCase()}{s.flagged ? " · under review" : ""}</span></p>
                 <div className="flex gap-2">
                   <Link href={`/searches/${s.id}/edit`} className="inline-flex h-9 items-center rounded-full border border-line-strong px-4 text-sm hover:bg-raised">Edit</Link>
                   <form action={requirementStatusAction}><input type="hidden" name="requirementId" value={s.id} /><input type="hidden" name="status" value={s.status === "PAUSED" ? "ACTIVE" : "PAUSED"} /><Btn>{s.status === "PAUSED" ? "Resume" : "Pause"}</Btn></form>

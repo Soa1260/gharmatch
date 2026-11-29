@@ -8,7 +8,10 @@ import { requireActiveUser, type Actor } from "./actor";
 import type { Db } from "./db";
 import { AppError, isUniqueViolation } from "./errors";
 import { resolveLocation } from "./mapsLink";
+import { purgeRemovedPhotos } from "./photos";
 import { enforce, type RateLimiter } from "./rateLimit";
+import { getStorage, type PhotoStorage } from "./storage";
+import { cancelOpenVisits } from "./visits";
 
 const DAY_MS = 86_400_000;
 
@@ -17,7 +20,7 @@ function slugFor(title: string): string {
   return `${base || "home"}-${randomBytes(3).toString("hex")}`;
 }
 
-function guardFlag(input: ListingInput): boolean {
+export function guardFlag(input: Pick<ListingInput, "title" | "description" | "addressLine" | "screeningQuestions"> & { quietHours?: string | null; occupancyNote?: string | null }): boolean {
   const text = [input.title, input.description, input.quietHours ?? "", input.addressLine, input.occupancyNote ?? "", ...input.screeningQuestions].join(" \n ");
   return checkText(text).verdict === "flag" || scamSignals(text).length > 0;
 }
@@ -174,7 +177,7 @@ export async function updateListing(db: Db, actor: Actor | null, listingId: stri
   });
 }
 
-export async function setListingStatus(db: Db, actor: Actor | null, listingId: string, status: "ACTIVE" | "PAUSED" | "DELETED") {
+export async function setListingStatus(db: Db, actor: Actor | null, listingId: string, status: "ACTIVE" | "PAUSED" | "DELETED", storage: PhotoStorage | null = getStorage()) {
   const user = await requireActiveUser(db, actor);
   await ownedListing(db, user.id, listingId);
   // Bringing a home back (from paused or expired) counts against the cap like a new one, so the cap cannot be sidestepped.
@@ -187,7 +190,8 @@ export async function setListingStatus(db: Db, actor: Actor | null, listingId: s
   // A deleted home cannot be visited: cancel visits still waiting or confirmed, so nobody is sent to an address
   // that is no longer on offer. Finished visits (checked in or out) keep their record.
   if (status === "DELETED") {
-    await db.visit.updateMany({ where: { listingId, status: { in: ["REQUESTED", "CONFIRMED"] } }, data: { status: "CANCELLED" } });
+    await cancelOpenVisits(db, { listingId });
+    await purgeRemovedPhotos(db, storage, { id: listingId }).catch(() => console.error(JSON.stringify({ level: "error", msg: "photo cleanup failed" })));
   }
 }
 

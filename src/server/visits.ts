@@ -1,6 +1,8 @@
 import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import { toBoardView } from "@/lib/safety";
 import { safeText } from "@/lib/schemas";
+import { fromIndiaTime } from "@/lib/time";
 import { requireActiveUser, type Actor } from "./actor";
 import type { Db } from "./db";
 import { AppError } from "./errors";
@@ -14,7 +16,7 @@ export const CHECK_IN_LATE_MS = 6 * HOUR;
 export const REPRESENTATIVE_ROLES = ["OWNER", "CURRENT_TENANT", "FAMILY_MEMBER", "CARETAKER"] as const;
 
 const proposeSchema = z.object({
-  scheduledAt: z.coerce.date(),
+  scheduledAt: z.preprocess(fromIndiaTime, z.coerce.date()),
   companion: z.boolean().default(false),
   note: safeText(0, 200).optional(),
 });
@@ -23,6 +25,13 @@ const confirmSchema = z.object({
   representativeName: z.string().trim().min(2, "Name the person who will meet the visitor.").max(60),
   representativeRole: z.enum(REPRESENTATIVE_ROLES),
 });
+
+/** Cancels visits still waiting or confirmed, so nobody turns up to one that should no longer happen. */
+export const cancelOpenVisits = (db: Db, which: Prisma.VisitWhereInput) =>
+  db.visit.updateMany({ where: { AND: [which, { status: { in: ["REQUESTED", "CONFIRMED"] } }] }, data: { status: "CANCELLED" } });
+
+/** Every visit this person is on, as the visitor or as the owner of the home. */
+export const visitsInvolving = (userId: string): Prisma.VisitWhereInput => ({ OR: [{ tenantId: userId }, { listing: { ownerId: userId } }] });
 
 async function partyOf(db: Db, userId: string, interestId: string) {
   const i = await db.interest.findUnique({

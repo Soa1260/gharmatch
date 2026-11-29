@@ -1,7 +1,7 @@
 import { inr, label, pick, residentsLine } from "@/lib/labels";
 import type { AgreedRules } from "@/server/matchSnapshot";
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 function sharedRows(s: NonNullable<AgreedRules["shared"]>): Array<[string, string]> {
   return [

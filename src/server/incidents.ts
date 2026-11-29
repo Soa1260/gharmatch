@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { appealSchema } from "@/lib/schemas";
+import { checkText } from "@/lib/textGuard";
 import { requireActiveUser, requireAdminUser, type Actor } from "./actor";
 import type { Db } from "./db";
 import { AppError, isUniqueViolation } from "./errors";
+import { guardFlag } from "./listings";
 import { safeSend, type Notifier } from "./notify";
+import { cancelOpenVisits, visitsInvolving } from "./visits";
 
 async function audit(db: Db, actorId: string, action: string, targetType: string, targetId: string, detail?: string) {
   await db.auditLog.create({ data: { actorId, action, targetType, targetId, detail } });
@@ -17,13 +20,32 @@ async function reporterEmail(db: Db, reporterId: string): Promise<string | null>
 async function applyRestriction(db: Db, type: string, id: string) {
   if (type === "LISTING") await db.listing.updateMany({ where: { id }, data: { status: "PAUSED", flagged: true } });
   if (type === "REQUIREMENT") await db.requirement.updateMany({ where: { id }, data: { status: "PAUSED", flagged: true } });
-  if (type === "USER") await db.user.updateMany({ where: { id }, data: { status: "BANNED" } });
+  if (type === "USER") {
+    await db.user.updateMany({ where: { id }, data: { status: "BANNED" } });
+    await cancelOpenVisits(db, visitsInvolving(id));
+  }
 }
 
 async function releaseRestriction(db: Db, type: string, id: string) {
   if (type === "LISTING") await db.listing.updateMany({ where: { id }, data: { flagged: false } });
   if (type === "REQUIREMENT") await db.requirement.updateMany({ where: { id }, data: { flagged: false } });
   if (type === "USER") await db.user.updateMany({ where: { id, status: "BANNED" }, data: { status: "ACTIVE" } });
+}
+
+/** True when something other than this report still calls for the hold: another report, the wording or the pin. */
+async function heldForAnotherReason(db: Db, reportId: string, type: string, id: string): Promise<boolean> {
+  // Only an upheld report keeps an account banned. An open one never banned it.
+  const status = type === "USER" ? (["ACTIONED"] as const) : (["OPEN", "UNDER_REVIEW", "ACTIONED"] as const);
+  if ((await db.report.count({ where: { id: { not: reportId }, targetType: type as "LISTING" | "REQUIREMENT" | "USER", targetId: id, status: { in: [...status] } } })) > 0) return true;
+  if (type === "LISTING") {
+    const l = await db.listing.findUnique({ where: { id }, select: { title: true, description: true, quietHours: true, addressLine: true, occupancyNote: true, screeningQuestions: true, locationStatus: true } });
+    return Boolean(l) && (l!.locationStatus === "FAR_FROM_AREA" || guardFlag({ ...l!, addressLine: l!.addressLine ?? "" }));
+  }
+  if (type === "REQUIREMENT") {
+    const r = await db.requirement.findUnique({ where: { id }, select: { intro: true } });
+    return Boolean(r) && checkText(r!.intro).verdict === "flag";
+  }
+  return false;
 }
 
 export async function startReview(db: Db, notifier: Notifier, actor: Actor | null, reportId: string, admins?: string[]) {
@@ -117,8 +139,10 @@ export async function decideAppeal(db: Db, notifier: Notifier, actor: Actor | nu
   if (appeal.status !== "OPEN") throw new AppError("CONFLICT", "That appeal is already decided.");
 
   await db.appeal.update({ where: { id: appealId }, data: { status: input.outcome, decisionNote: input.note, decidedAt: new Date() } });
+  let stillHeld = false;
   if (input.outcome === "UPHELD") {
-    await releaseRestriction(db, appeal.report.targetType, appeal.report.targetId);
+    stillHeld = await heldForAnotherReason(db, appeal.report.id, appeal.report.targetType, appeal.report.targetId);
+    if (!stillHeld) await releaseRestriction(db, appeal.report.targetType, appeal.report.targetId);
     await db.report.update({ where: { id: appeal.report.id }, data: { status: "DISMISSED", resolutionNote: `Appeal upheld: ${input.note}`, resolvedAt: new Date() } });
   }
   await audit(db, admin.id, input.outcome === "UPHELD" ? "APPEAL_UPHELD" : "APPEAL_REJECTED", "APPEAL", appealId, input.note);
@@ -129,7 +153,7 @@ export async function decideAppeal(db: Db, notifier: Notifier, actor: Actor | nu
       notifier,
       u.email,
       "Your appeal has been decided",
-      input.outcome === "UPHELD" ? "Your appeal was accepted and the restriction has been lifted. You can resume your listing from your dashboard." : "Your appeal was reviewed and the restriction stays. You can write to our grievance email if you want it looked at again.",
+      stillHeld ? "Your appeal was accepted. A hold remains for a separate reason that still needs a review." : input.outcome === "UPHELD" ? "Your appeal was accepted and the restriction has been lifted. You can resume your listing from your dashboard." : "Your appeal was reviewed and the restriction stays. You can write to our grievance email if you want it looked at again.",
     );
   }
 }

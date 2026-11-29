@@ -19,6 +19,7 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ photoId
   try {
     await removePhoto(getDb(), getStorage(), await currentActor(), (await params).photoId);
     revalidatePath("/listings");
+    revalidatePath("/listings/[slug]", "page");
     return NextResponse.json({ ok: true });
   } catch (e) {
     return fail(e);
@@ -30,6 +31,7 @@ export async function PATCH(_: Request, { params }: { params: Promise<{ photoId:
   try {
     await makeCover(getDb(), await currentActor(), (await params).photoId);
     revalidatePath("/listings");
+    revalidatePath("/listings/[slug]", "page");
     return NextResponse.json({ ok: true });
   } catch (e) {
     return fail(e);

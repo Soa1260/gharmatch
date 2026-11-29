@@ -3,6 +3,7 @@ import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { ASSESSMENT_ITEMS, IDENTITY_METHODS, OWNERSHIP_DOCS } from "@/lib/domain";
 import { label, pick } from "@/lib/labels";
+import { indiaStamp, todayInIndia } from "@/lib/time";
 import { getDb } from "@/server/db";
 import { currentActor, requireAdmin } from "@/server/session";
 import {
@@ -125,7 +126,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
               <input type="hidden" name="slug" value={listing.slug} />
               <input type="hidden" name="listingId" value={listing.id} />
               <label className="block text-sm text-soft">Date you visited
-                <input type="date" name="inspectedAt" required max={new Date().toISOString().slice(0, 10)} className={`${input} mt-2 block`} />
+                <input type="date" name="inspectedAt" required max={todayInIndia()} className={`${input} mt-2 block`} />
               </label>
               <fieldset>
                 <legend className="mb-2 text-sm text-soft">Tick only the items you saw and checked yourself</legend>
@@ -147,7 +148,7 @@ export default async function Verification({ searchParams }: { searchParams: Pro
             <h2 className="index">Recent admin actions on this listing and owner</h2>
             <ul className="mt-2 space-y-1 font-mono text-xs text-faint">
               {history.length === 0 ? <li>None.</li> : null}
-              {history.map((h) => <li key={h.createdAt.toISOString() + h.action}>{h.createdAt.toISOString().slice(0, 16).replace("T", " ")} · {h.action}{h.detail ? ` · ${h.detail}` : ""}</li>)}
+              {history.map((h) => <li key={h.createdAt.toISOString() + h.action}>{indiaStamp(h.createdAt)} IST · {h.action}{h.detail ? ` · ${h.detail}` : ""}</li>)}
             </ul>
           </section>
         </div>

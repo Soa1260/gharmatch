@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { revalidatePath } from "next/cache";
 import { signOut } from "@/auth";
 import { TrustedContactForm } from "@/components/form/TrustedContactForm";
 import { unblockAction } from "@/app/actions";
@@ -22,6 +23,7 @@ export default async function Account() {
     "use server";
     if (String(f.get("confirm") ?? "").trim().toLowerCase() !== "delete") return;
     await deleteAccount(getDb(), await currentActor());
+    revalidatePath("/listings/[slug]", "page");
     await signOut({ redirectTo: "/" });
   }
   async function out() {
@@ -54,7 +56,7 @@ export default async function Account() {
           <ul className="mt-6 space-y-3">
             {blocked.map((b, i) => (
               <li key={b.id} className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4 text-sm">
-                <span>Blocked person {blocked.length - i} <span className="font-mono text-xs text-faint">· {b.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span></span>
+                <span>Blocked person {blocked.length - i} <span className="font-mono text-xs text-faint">· {b.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</span></span>
                 <form action={unblockAction}><input type="hidden" name="blockId" value={b.id} /><button className="h-9 rounded-full border border-line-strong px-4 hover:bg-raised">Unblock</button></form>
               </li>
             ))}

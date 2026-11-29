@@ -110,7 +110,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
           <p className="index">{l.area}, {l.city === "AHMEDABAD" ? "Ahmedabad" : "Gandhinagar"} · {shared ? `${pick(label.stayType, l.stayType)} in a ` : ""}{l.bhk} BHK · {pick(label.furnishing, l.furnishing)}</p>
           <h1 className="display mt-4 text-4xl sm:text-6xl">{l.title}</h1>
           <p className="mt-6 font-mono text-3xl">{inr(l.rent)}<span className="text-base text-faint">{shared ? " per person / month" : " / month"}</span></p>
-          <p className="mt-1 font-mono text-sm text-faint">Deposit {inr(l.deposit)}{shared ? " per person" : ""} · Available {l.availableFrom.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+          <p className="mt-1 font-mono text-sm text-faint">Deposit {inr(l.deposit)}{shared ? " per person" : ""} · Available {l.availableFrom.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</p>
           <p className="mt-8 max-w-2xl whitespace-pre-line text-[17px] leading-relaxed text-soft">{l.description}</p>
           <p className="mt-6 text-sm text-faint">
             {pick(label.postedByPublic, l.postedBy)}.
@@ -146,7 +146,7 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
               approx={approx}
               area={l.area}
               locationStatus={l.locationStatus}
-              checkedAt={l.locationCheckedAt ? l.locationCheckedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null}
+              checkedAt={l.locationCheckedAt ? l.locationCheckedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : null}
               embedKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY || undefined}
             />
             <TrustIndicators

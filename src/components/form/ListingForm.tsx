@@ -4,11 +4,11 @@ import { useActionState, useState } from "react";
 import { createListingAction, updateListingAction, type FormState } from "@/app/actions";
 import { AREAS, CITIES, CITY_LABEL, MAX_CURRENT_RESIDENTS, MAX_SPOTS_FREE, isSharedStay, type City } from "@/lib/domain";
 import { label } from "@/lib/labels";
+import { todayInIndia } from "@/lib/time";
 import { Field, FormMessage, KeptForm, Pills, Select, SubmitButton, TextArea, TextInput, yesNo } from "./Fields";
 
 const initialState: FormState = {};
 const opts = (d: Record<string, string>) => Object.entries(d).map(([value, l]) => ({ value, label: l }));
-const today = () => new Date().toISOString().slice(0, 10);
 
 export interface ListingValues {
   id: string;
@@ -105,7 +105,7 @@ export function ListingForm({ initial }: { initial?: ListingValues }) {
           <TextInput name="bhk" label={shared ? "Bedrooms in the flat" : "Bedrooms"} type="number" min={1} max={6} defaultValue={initial?.bhk ?? 2} required error={e.bhk} />
         </div>
         <Pills name="furnishing" label="Furnishing" options={opts(label.furnishing)} defaultValue={[initial?.furnishing ?? "SEMI_FURNISHED"]} />
-        <TextInput name="availableFrom" label="Available from" type="date" min={editing ? undefined : today()} required defaultValue={initial?.availableFrom} error={e.availableFrom} />
+        <TextInput name="availableFrom" label="Available from" type="date" min={editing ? undefined : todayInIndia()} required defaultValue={initial?.availableFrom} error={e.availableFrom} />
         <TextArea name="description" label="Describe the home and the lane" hint="Floor, lift, light, noise, what is nearby. Do not add phone numbers, and nothing about who the tenant is." maxLength={1500} required defaultValue={initial?.description} error={e.description} />
       </Section>
 

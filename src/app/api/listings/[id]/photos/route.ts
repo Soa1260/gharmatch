@@ -33,6 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const db = getDb();
     const row = await addPhoto(db, getStorage(), new PostgresRateLimiter(db), actor, id, bytes);
     revalidatePath("/listings");
+    revalidatePath("/listings/[slug]", "page");
     return NextResponse.json({ id: row.id, url: getStorage()?.urlFor(row.objectKey) ?? null });
   } catch (e) {
     if (e instanceof AppError) {

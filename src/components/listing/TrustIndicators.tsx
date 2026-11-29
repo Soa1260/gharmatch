@@ -1,6 +1,6 @@
 import { label, pick } from "@/lib/labels";
 
-const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 function Row({ title, on, detail, limit }: { title: string; on: boolean; detail: string; limit: string }) {
   return (

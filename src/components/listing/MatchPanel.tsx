@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { sendInterestAction, type FormState } from "@/app/actions";
 import { MatchRing } from "@/components/ui/MatchRing";
-import { FormMessage, SubmitButton, TextArea, TextInput } from "@/components/form/Fields";
+import { FormMessage, KeptForm, SubmitButton, TextArea, TextInput } from "@/components/form/Fields";
 import type { MatchResult } from "@/lib/matching";
 
 interface Search {
@@ -21,7 +21,7 @@ const initial: FormState = {};
 export function MatchPanel({ listingId, slug, questions = [], requestsFrom = "ANYONE" }: { listingId: string; slug: string; questions?: string[]; requestsFrom?: string }) {
   const [data, setData] = useState<Payload | null>(null);
   const [pick, setPick] = useState(0);
-  const [state, action] = useActionState(sendInterestAction, initial);
+  const [state, action, pending] = useActionState(sendInterestAction, initial);
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -79,7 +79,7 @@ export function MatchPanel({ listingId, slug, questions = [], requestsFrom = "AN
       {blocked ? (
         <p className="mt-6 rounded-xl border border-line px-4 py-3 text-sm text-soft">This home’s basic rules do not fit this search, so interest cannot be sent.</p>
       ) : (
-        <form action={action} className="mt-6 space-y-4">
+        <KeptForm action={action} pending={pending} className="mt-6 space-y-4">
           <input type="hidden" name="listingId" value={listingId} />
           <input type="hidden" name="requirementId" value={s.id} />
           {requestsFrom !== "ANYONE" ? (
@@ -99,7 +99,7 @@ export function MatchPanel({ listingId, slug, questions = [], requestsFrom = "AN
           ) : null}
           <FormMessage error={state.error} ok={state.ok} />
           <SubmitButton>Express interest</SubmitButton>
-        </form>
+        </KeptForm>
       )}
     </Box>
   );

@@ -5,6 +5,7 @@ import { PAGE_SIZE } from "@/lib/domain";
 import { label, pick } from "@/lib/labels";
 import { scamSignals } from "@/lib/safety";
 import { checkText } from "@/lib/textGuard";
+import { indiaStamp } from "@/lib/time";
 import { getDb } from "@/server/db";
 import { decideAppeal, resolveReport, startReview } from "@/server/incidents";
 import { getNotifier } from "@/server/notify";
@@ -50,6 +51,16 @@ async function approveFlagged(f: FormData) {
   revalidatePath("/listings/[slug]", "page");
 }
 
+async function approveFlaggedSearch(f: FormData) {
+  "use server";
+  await requireAdmin();
+  const id = String(f.get("id") ?? "");
+  const actor = await currentActor();
+  await getDb().requirement.updateMany({ where: { id }, data: { flagged: false } });
+  if (actor) await getDb().auditLog.create({ data: { actorId: actor.id, action: "HOLD_RELEASED", targetType: "REQUIREMENT", targetId: id } });
+  revalidatePath("/admin/reports");
+}
+
 const SEVERITY_TONE: Record<string, string> = {
   CRITICAL: "bg-danger text-void",
   HIGH: "bg-lamp text-void",
@@ -59,7 +70,7 @@ const SEVERITY_TONE: Record<string, string> = {
 export default async function AdminReports() {
   await requireAdmin();
   const db = getDb();
-  const [reports, appeals, flagged] = await Promise.all([
+  const [reports, appeals, flagged, flaggedSearches] = await Promise.all([
     db.report.findMany({
       where: { status: { in: ["OPEN", "UNDER_REVIEW"] } },
       orderBy: [{ severity: "asc" }, { createdAt: "asc" }],
@@ -77,6 +88,12 @@ export default async function AdminReports() {
       orderBy: { createdAt: "asc" },
       take: PAGE_SIZE,
       select: { id: true, title: true, description: true, locationStatus: true, status: true },
+    }),
+    db.requirement.findMany({
+      where: { flagged: true, status: { in: ["ACTIVE", "PAUSED"] } },
+      orderBy: { createdAt: "asc" },
+      take: PAGE_SIZE,
+      select: { id: true, intro: true, city: true, status: true },
     }),
   ]);
 
@@ -108,8 +125,8 @@ export default async function AdminReports() {
               <span className="font-mono text-xs text-faint">{pick(label.reportCategory, r.category)} · {r.targetType.toLowerCase()} · {r.status.toLowerCase().replace("_", " ")}</span>
             </div>
             <p className="mt-2 font-mono text-xs text-faint">
-              filed {r.createdAt.toISOString().slice(0, 16).replace("T", " ")}
-              {r.incidentAt ? ` · incident ${r.incidentAt.toISOString().slice(0, 16).replace("T", " ")}` : ""} · target {r.targetId}
+              filed {indiaStamp(r.createdAt)} IST
+              {r.incidentAt ? ` · incident ${indiaStamp(r.incidentAt)} IST` : ""} · target {r.targetId}
             </p>
             <p className="mt-2 text-sm text-lamp">{timeLimit(r.category, r.severity)}</p>
             {r.details ? <p className="mt-3 text-[15px] text-soft">{r.details}</p> : null}
@@ -166,6 +183,19 @@ export default async function AdminReports() {
               ].join(" · ") || "Held after reports"}
             </p>
             <form action={approveFlagged} className="mt-4"><input type="hidden" name="id" value={l.id} /><button className={btn}>Release hold</button></form>
+          </li>
+        ))}
+      </ul>
+
+      <h2 className="index mt-14">Held searches (wording, or paused after a report)</h2>
+      <ul className="mt-4 space-y-3">
+        {flaggedSearches.length === 0 ? <li className="text-sm text-faint">Nothing held.</li> : null}
+        {flaggedSearches.map((s) => (
+          <li key={s.id} className="rounded-2xl border border-line bg-surface p-5">
+            <p className="font-mono text-xs text-faint">{s.city.toLowerCase()} · {s.status.toLowerCase()} · {s.id}</p>
+            <p className="mt-2 text-sm text-soft">{s.intro}</p>
+            <p className="mt-2 font-mono text-xs text-lamp">{checkText(s.intro).matches.map((m) => `${m.category}: ${m.term}`).join(" · ") || "Held after reports"}</p>
+            <form action={approveFlaggedSearch} className="mt-4"><input type="hidden" name="id" value={s.id} /><button className={btn}>Release hold</button></form>
           </li>
         ))}
       </ul>

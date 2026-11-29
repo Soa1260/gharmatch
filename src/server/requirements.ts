@@ -27,14 +27,14 @@ export async function createRequirement(db: Db, limiter: RateLimiter, actor: Act
 }
 
 async function ownedRequirement(db: Db, userId: string, id: string) {
-  const r = await db.requirement.findUnique({ where: { id }, select: { id: true, tenantId: true, status: true } });
+  const r = await db.requirement.findUnique({ where: { id }, select: { id: true, tenantId: true, status: true, flagged: true } });
   if (!r || r.tenantId !== userId || r.status === "DELETED") throw new AppError("NOT_FOUND", "Requirement not found.");
   return r;
 }
 
 export async function updateRequirement(db: Db, actor: Actor | null, id: string, raw: unknown) {
   const user = await requireActiveUser(db, actor);
-  await ownedRequirement(db, user.id, id);
+  const existing = await ownedRequirement(db, user.id, id);
   const input = requirementSchema.parse(raw);
   const { hasPets, smokes, drinks, ...rest } = input;
   await db.requirement.update({
@@ -44,7 +44,8 @@ export async function updateRequirement(db: Db, actor: Actor | null, id: string,
       pets: hasPets ? "YES" : "NO",
       smoking: smokes ? "YES" : "NO",
       alcohol: drinks ? "YES" : "NO",
-      flagged: checkText(input.intro).verdict === "flag",
+      // An edit can add a hold but never remove one. Only an admin releases a held search.
+      flagged: existing.flagged || checkText(input.intro).verdict === "flag",
     },
   });
 }

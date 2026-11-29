@@ -8,7 +8,7 @@ import { currentActor, requireAdmin } from "@/server/session";
 export const metadata: Metadata = { title: "Account records", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "unknown");
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "unknown");
 
 export default async function AdminRecords() {
   await requireAdmin();

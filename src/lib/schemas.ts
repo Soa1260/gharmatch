@@ -5,6 +5,7 @@ import {
 } from "./domain";
 import { asksForMoney, containsContactInfo } from "./safety";
 import { GUARD_MESSAGE, checkText } from "./textGuard";
+import { fromIndiaTime } from "./time";
 
 /** Free text that must pass the discrimination guard. Borderline text is flagged by the service, not here. */
 export function safeText(min: number, max: number) {
@@ -174,7 +175,7 @@ export const reportSchema = z.object({
   targetId: z.string().min(1).max(40),
   category: z.enum(REPORT_CATEGORIES),
   details: z.string().trim().max(800).optional(),
-  incidentAt: z.coerce.date().optional().refine((d) => !d || d.getTime() <= Date.now() + 3_600_000, "The time cannot be in the future."),
+  incidentAt: z.preprocess(fromIndiaTime, z.coerce.date().optional()).refine((d) => !d || d.getTime() <= Date.now() + 3_600_000, "The time cannot be in the future."),
 });
 
 export const appealSchema = z.object({

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { reportAction, type FormState } from "@/app/actions";
-import { FormMessage, Select, SubmitButton, TextArea, TextInput } from "@/components/form/Fields";
+import { FormMessage, KeptForm, Select, SubmitButton, TextArea, TextInput } from "@/components/form/Fields";
 import { EmergencyStrip } from "@/components/site/EmergencyStrip";
 import { REPORT_CATEGORIES, REPORT_SEVERITY } from "@/lib/domain";
 import { label } from "@/lib/labels";
@@ -12,13 +12,13 @@ const categories = REPORT_CATEGORIES.map((value) => ({ value, label: label.repor
 
 export function ReportButton({ targetType, targetId }: { targetType: "LISTING" | "REQUIREMENT" | "USER"; targetId: string }) {
   const [open, setOpen] = useState(false);
-  const [state, action] = useActionState(reportAction, initial);
+  const [state, action, pending] = useActionState(reportAction, initial);
   const [category, setCategory] = useState("LANDLORD_HARASSMENT");
   if (!open) {
     return <button type="button" onClick={() => setOpen(true)} className="inline-block py-3 text-sm text-faint underline-offset-4 transition-colors hover:text-text hover:underline">Report this {targetType === "REQUIREMENT" ? "search" : targetType.toLowerCase()}</button>;
   }
   return (
-    <form action={action} className="space-y-4 rounded-2xl border border-line bg-surface p-6">
+    <KeptForm action={action} pending={pending} className="space-y-4 rounded-2xl border border-line bg-surface p-6">
       <input type="hidden" name="targetType" value={targetType} />
       <input type="hidden" name="targetId" value={targetId} />
       <Select name="category" label="What is wrong?" options={categories} defaultValue="LANDLORD_HARASSMENT" onChange={setCategory} />
@@ -35,6 +35,6 @@ export function ReportButton({ targetType, targetId }: { targetType: "LISTING" |
         <SubmitButton>Send report</SubmitButton>
         <button type="button" onClick={() => setOpen(false)} className="text-sm text-soft">Cancel</button>
       </div>
-    </form>
+    </KeptForm>
   );
 }

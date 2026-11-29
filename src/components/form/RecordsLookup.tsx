@@ -2,11 +2,11 @@
 
 import { useActionState, useState } from "react";
 import { lookupRecordsAction, type RecordsState } from "@/app/actions";
-import { FormMessage, SubmitButton, TextArea, TextInput } from "@/components/form/Fields";
+import { FormMessage, KeptForm, SubmitButton, TextArea, TextInput } from "@/components/form/Fields";
 import type { AccountRecord } from "@/server/records";
 
 const initial: RecordsState = {};
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "none");
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "none");
 
 function Row({ k, v }: { k: string; v: string }) {
   return (
@@ -80,15 +80,15 @@ function Result({ r, sheet }: { r: AccountRecord; sheet: string }) {
 }
 
 export function RecordsLookup() {
-  const [state, action] = useActionState(lookupRecordsAction, initial);
+  const [state, action, pending] = useActionState(lookupRecordsAction, initial);
   return (
     <>
-      <form action={action} className="mt-8 space-y-5">
+      <KeptForm action={action} pending={pending} className="mt-8 space-y-5">
         <TextInput name="query" label="Account id, email address or report id" required maxLength={200} autoComplete="off" />
         <TextArea name="reason" label="Reason or reference" hint="For example: police notice number and date, court order, or the report id and why. This is saved with your name and the time." required minLength={10} maxLength={300} />
         <FormMessage error={state.error} />
         <SubmitButton>Look up</SubmitButton>
-      </form>
+      </KeptForm>
       {state.record && state.sheet ? <Result r={state.record} sheet={state.sheet} /> : null}
     </>
   );

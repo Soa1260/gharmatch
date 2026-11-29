@@ -57,6 +57,38 @@ export async function removePhoto(db: Db, storage: PhotoStorage | null, actor: A
   await db.$transaction(rest.map((p, i) => db.listingPhoto.update({ where: { id: p.id }, data: { position: i } })));
 }
 
+/**
+ * Deletes the files of homes that have been deleted, so their public addresses stop working. A row goes only after
+ * its file has gone, so a failure is retried by the daily job. Photos of a home, or of an owner, with a report that
+ * was not dismissed are kept as part of the record: see docs/INCIDENTS.md.
+ */
+export async function purgeRemovedPhotos(db: Db, storage: PhotoStorage | null, which: { id?: string; ownerId?: string } = {}): Promise<number> {
+  if (!storage) return 0;
+  const reports = await db.report.findMany({
+    where: { status: { not: "DISMISSED" }, targetType: { in: ["LISTING", "USER"] } },
+    select: { targetType: true, targetId: true },
+    take: 1000,
+  });
+  const ids = (type: string) => reports.filter((r) => r.targetType === type).map((r) => r.targetId);
+  const photos = await db.listingPhoto.findMany({
+    where: { listing: { AND: [which, { status: "DELETED", id: { notIn: ids("LISTING") }, ownerId: { notIn: ids("USER") } }] } },
+    select: { id: true, objectKey: true },
+    take: 100,
+  });
+  let removed = 0;
+  for (const photo of photos) {
+    try {
+      await storage.remove(photo.objectKey);
+    } catch {
+      console.error(JSON.stringify({ level: "error", msg: "photo file not removed, will retry" }));
+      continue;
+    }
+    await db.listingPhoto.deleteMany({ where: { id: photo.id } });
+    removed += 1;
+  }
+  return removed;
+}
+
 /** Moves one photo to the front. The first photo is the cover shown on cards. */
 export async function makeCover(db: Db, actor: Actor | null, photoId: string) {
   const user = await requireActiveUser(db, actor);

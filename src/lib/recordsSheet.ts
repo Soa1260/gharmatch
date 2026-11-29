@@ -1,6 +1,7 @@
 import type { AccountRecord } from "@/server/records";
+import { todayInIndia } from "./time";
 
-const day = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 10) : "none");
+const day = (iso: string | null) => (iso ? todayInIndia(new Date(iso)) : "none");
 
 /**
  * Plain text the team can paste into a reply to a police, court or regulator request, or keep with a case file.
@@ -12,7 +13,7 @@ export function buildRecordsSheet(r: AccountRecord, reason: string, preparedAt: 
   const deleted = u.status === "DELETED";
   const lines: string[] = [
     "GHARMATCH: RECORDS HELD ABOUT AN ACCOUNT",
-    `Prepared: ${preparedAt.toISOString().slice(0, 10)}`,
+    `Prepared: ${todayInIndia(preparedAt)}`,
     `Reason or reference: ${reason}`,
     "",
     "ACCOUNT",

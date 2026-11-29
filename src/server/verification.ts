@@ -47,7 +47,7 @@ export async function clearOwnershipReviewed(db: Db, actor: Actor | null, listin
 }
 
 const inspectionSchema = z.object({
-  inspectedAt: z.coerce.date().refine((d) => d.getTime() <= Date.now() + 3_600_000, "An inspection cannot be dated in the future."),
+  inspectedAt: z.coerce.date().refine((d) => d.getTime() <= Date.now() + 6.5 * 3_600_000, "An inspection cannot be dated in the future."),
   verifiedItems: z.array(z.enum(ASSESSMENT_ITEMS as unknown as [string, ...string[]])).max(ASSESSMENT_ITEMS.length),
   notes: z.string().trim().max(1000).optional(),
 });

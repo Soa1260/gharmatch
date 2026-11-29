@@ -30,7 +30,7 @@ Where these are shorter than the targets in the table above, these limits win.
 ## Impersonation and private or morphed images (2 hours)
 1. Open the report. A reported listing or search is already paused. A report about an account pauses nothing, so act on it yourself.
 2. Before removing a photo, save a private copy of it with the report reference and the time. Removed content and its records must be kept for 180 days.
-3. Pausing hides the listing, but a photo's direct web address keeps working until the file is removed. Delete the file in the Cloudflare R2 dashboard, then purge that address from the cache.
+3. Pausing hides the listing, but a photo's direct web address keeps working until the file is removed. Delete the file in the Cloudflare R2 dashboard, then purge that address from the cache. Deleting a home or an account removes its photo files by itself, except where a report about the home or its owner has not been dismissed: those files stay, still reachable by their address, until you remove them by hand.
 4. Take action on the report, record the time you removed it, and tell the person who complained.
 
 ## Steps

@@ -4,11 +4,11 @@ import { useActionState, useState } from "react";
 import { createRequirementAction, updateRequirementAction, type FormState } from "@/app/actions";
 import { AREAS, CITIES, CITY_LABEL, type City } from "@/lib/domain";
 import { label } from "@/lib/labels";
+import { todayInIndia } from "@/lib/time";
 import { FormMessage, KeptForm, Pills, Select, SubmitButton, TextArea, TextInput, yesNo } from "./Fields";
 
 const initialState: FormState = {};
 const opts = (d: Record<string, string>) => Object.entries(d).map(([value, l]) => ({ value, label: l }));
-const today = () => new Date().toISOString().slice(0, 10);
 const yn = (v: boolean | undefined, fallback: "yes" | "no") => [v === undefined ? fallback : v ? "yes" : "no"];
 
 export interface SearchValues {
@@ -61,7 +61,7 @@ export function SearchForm({ initial }: { initial?: SearchValues }) {
       <div className="grid gap-5 sm:grid-cols-2">
         <TextInput name="budgetMin" label="Budget from (₹)" type="number" min={0} defaultValue={initial?.budgetMin ?? 10000} required error={e.budgetMin} />
         <TextInput name="budgetMax" label="Budget up to (₹)" hint="Per month, for everyone in your search together." type="number" min={1000} defaultValue={initial?.budgetMax} required error={e.budgetMax} />
-        <TextInput name="moveInDate" label="Move in by" type="date" min={editing ? undefined : today()} defaultValue={initial?.moveInDate} required error={e.moveInDate} />
+        <TextInput name="moveInDate" label="Move in by" type="date" min={editing ? undefined : todayInIndia()} defaultValue={initial?.moveInDate} required error={e.moveInDate} />
         <TextInput name="durationMonths" label="Staying for (months)" type="number" min={1} defaultValue={initial?.durationMonths ?? 12} required error={e.durationMonths} />
       </div>
       <Pills name="diet" label="Your food" options={[{ value: "VEG", label: "Vegetarian" }, { value: "EGG", label: "Eat eggs" }, { value: "NON_VEG", label: "Non-veg" }]} defaultValue={[initial?.diet ?? "VEG"]} />

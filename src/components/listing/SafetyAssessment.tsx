@@ -4,7 +4,7 @@ import { label, pick } from "@/lib/labels";
 
 type Status = "VERIFIED" | "DECLARED" | "NONE";
 
-const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 const STATUS_TEXT: Record<Status, string> = {
   VERIFIED: "Verified by platform",

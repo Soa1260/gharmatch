@@ -27,7 +27,7 @@ export default async function EditListing({ params }: { params: Promise<{ slug: 
     dietPolicy: l.dietPolicy, tenantTypes: l.tenantTypes, genderPolicy: l.genderPolicy, securityFeatures: l.securityFeatures,
     pets: l.pets, smoking: l.smoking, alcohol: l.alcohol, visitors: l.visitors, quietHours: l.quietHours,
     minLeaseMonths: l.minLeaseMonths, noticeDays: l.noticeDays, parking: l.parking, wfhAllowed: l.wfhAllowed, maxOccupants: l.maxOccupants,
-    mapsLink: l.lat != null && l.lng != null ? `${l.lat}, ${l.lng}` : "", addressLine: l.addressLine ?? "",
+    mapsLink: l.lat != null && l.lng != null ? `${l.lat.toFixed(6)}, ${l.lng.toFixed(6)}` : "", addressLine: l.addressLine ?? "",
     cctvLocations: l.cctvLocations, cctvAccess: l.cctvAccess, occupancyNote: l.occupancyNote,
     ownerLivesOnSite: l.ownerLivesOnSite, keyHolders: l.keyHolders, ownerAccess: l.ownerAccess, noticeHours: l.noticeHours,
     postedBy: l.postedBy, screeningQuestions: l.screeningQuestions, requestsFrom: l.requestsFrom, authorisationDeclared: l.authorisationDeclaredAt !== null,

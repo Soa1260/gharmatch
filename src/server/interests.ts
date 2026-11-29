@@ -4,6 +4,7 @@ import { label } from "@/lib/labels";
 import { matchListing, type ListingFacts, type RequirementFacts } from "@/lib/matching";
 import { canInvite, toBoardView } from "@/lib/safety";
 import { interestMessageSchema } from "@/lib/schemas";
+import { startOfIndiaDay } from "@/lib/time";
 import { buildTenantTrust, parseScreening, requestRuleBlocks } from "@/lib/trust";
 import { blockUser } from "./account";
 import { isBlockedEitherWay, requireActiveUser, type Actor } from "./actor";
@@ -138,8 +139,7 @@ export async function inviteTenant(
   const tenant = await db.user.findUnique({ where: { id: requirement.tenantId }, select: { status: true } });
   if (!tenant || tenant.status !== "ACTIVE") throw new AppError("NOT_FOUND", "Search not found.");
 
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDay = startOfIndiaDay();
   const [activeListingCount, invitesSentToday, blocked] = await Promise.all([
     db.listing.count({ where: { ownerId: user.id, status: "ACTIVE" } }),
     db.interest.count({ where: { origin: "LANDLORD", createdAt: { gte: startOfDay }, listing: { ownerId: user.id }, requirement: { occupantGroup: { not: "MEN" } } } }),

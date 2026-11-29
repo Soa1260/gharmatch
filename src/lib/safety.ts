@@ -101,7 +101,7 @@ export function toBoardView(req: RequirementRecord): BoardRequirement {
     city: req.city,
     areas: req.areas.slice(0, 4),
     budgetBand: `₹${round(req.budgetMin, 1000).toLocaleString("en-IN")} to ₹${round(req.budgetMax, 1000).toLocaleString("en-IN")}`,
-    moveInMonth: req.moveInDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" }),
+    moveInMonth: req.moveInDate.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "Asia/Kolkata" }),
     tenantType: req.tenantType,
     diet: req.diet,
     openTo: req.openTo,
