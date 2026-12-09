@@ -1,3 +1,5 @@
+import { renderEmail } from "./emailTemplate";
+
 export interface Notifier {
   send(to: string, subject: string, text: string): Promise<void>;
 }
@@ -28,7 +30,8 @@ export class ResendNotifier implements Notifier {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: this.from, to, subject, text }),
+      // Plain text is always sent too, so a client that blocks HTML still shows the whole message.
+      body: JSON.stringify({ from: this.from, to, subject, text, html: renderEmail(subject, text) }),
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) {
@@ -81,4 +84,10 @@ export async function trySend(n: Notifier, to: string, subject: string, text: st
  */
 export async function safeSend(n: Notifier, to: string, subject: string, text: string): Promise<boolean> {
   return (await trySend(n, to, subject, text)) === "sent";
+}
+
+/** The domain part of a sender such as `Gharmatch <alerts@mail.example.com>`. */
+export function domainOf(from: string | undefined): string | undefined {
+  const m = from?.match(/@([^\s>]+)\s*>?\s*$/);
+  return m?.[1]?.toLowerCase();
 }

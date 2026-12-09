@@ -30,7 +30,7 @@ describe("email", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.resend.com/emails");
-    expect(JSON.parse(String(init.body))).toEqual({ from: "Gharmatch <a@example.com>", to: "delivered@resend.dev", subject: "Hi", text: "Body" });
+    expect(JSON.parse(String(init.body))).toEqual({ from: "Gharmatch <a@example.com>", to: "delivered@resend.dev", subject: "Hi", text: "Body", html: expect.stringContaining("<h1") });
   });
 
   it("never throws when Resend refuses, is down or times out, and never logs the address", async () => {
