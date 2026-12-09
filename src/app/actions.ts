@@ -232,7 +232,11 @@ export async function reportAction(_: FormState, f: FormData): Promise<FormState
     held = filed.held;
     if (held) revalidatePath("/listings/[slug]", "page");
     // The report is already saved and any hold applied. Emails go out after the reply, so a slow mail service delays nobody.
-    after(() => sendReportAlerts(getDb(), getNotifier(), filed, actor!.id));
+    after(() =>
+      sendReportAlerts(getDb(), getNotifier(), filed, actor!.id).catch(() =>
+        console.error(JSON.stringify({ level: "error", msg: "report alerts failed" })),
+      ),
+    );
   } catch (e) {
     return toState(e);
   }

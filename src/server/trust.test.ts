@@ -107,17 +107,35 @@ describe("incident handling", () => {
     await fileReport(db, limiter, reporter, { targetType: "LISTING", targetId: listing.id, category: "OCCUPANCY_VIOLATION", details: "Private details" });
     const report = await db.report.findFirstOrThrow({ where: { reporterId: reporter.id } });
 
-    await expect(startReview(db, notifier, reporter, report.id, admins)).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await startReview(db, notifier, admin, report.id, admins);
+    await expect(startReview(db, reporter, report.id, admins)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await startReview(db, admin, report.id, admins);
     expect((await db.report.findUniqueOrThrow({ where: { id: report.id } })).status).toBe("UNDER_REVIEW");
     await resolveReport(db, notifier, admin, report.id, { outcome: "ACTION", note: "Confirmed with the building" }, admins);
 
     const done = await db.report.findUniqueOrThrow({ where: { id: report.id } });
     expect(done).toMatchObject({ status: "ACTIONED", resolutionNote: "Confirmed with the building" });
     expect(done.resolvedAt).not.toBeNull();
-    expect(notifier.sent.length).toBe(2);
+    // Starting a review sends nothing. Only the decision is emailed.
+    expect(notifier.sent.map((m) => m.subject)).toEqual(["Your report has been decided"]);
     expect(JSON.stringify(notifier.sent)).not.toContain("Private details");
     await expect(resolveReport(db, notifier, admin, report.id, { outcome: "DISMISS", note: "again" }, admins)).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(notifier.sent.length).toBe(1);
+    expect((await db.report.findUniqueOrThrow({ where: { id: report.id } })).status).toBe("ACTIONED");
+  });
+
+  it("decides a report once and emails once when two admins submit at the same time", async () => {
+    const { listing } = await listed();
+    const reporter = await makeUser(db, { isTenant: true });
+    const notifier = new Recorder();
+    await fileReport(db, limiter, reporter, { targetType: "LISTING", targetId: listing.id, category: "OCCUPANCY_VIOLATION" });
+    const report = await db.report.findFirstOrThrow({ where: { reporterId: reporter.id } });
+
+    const results = await Promise.allSettled([
+      resolveReport(db, notifier, admin, report.id, { outcome: "DISMISS", note: "Nothing found here" }, admins),
+      resolveReport(db, notifier, admin, report.id, { outcome: "DISMISS", note: "Nothing found here" }, admins),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled").length).toBe(1);
+    expect(notifier.sent.length).toBe(1);
   });
 
   it("lets the owner appeal a hold, and an upheld appeal lifts it", async () => {
@@ -144,5 +162,8 @@ describe("incident handling", () => {
     expect((await db.listing.findUniqueOrThrow({ where: { id: listing.id } })).flagged).toBe(false);
     expect((await db.report.findUniqueOrThrow({ where: { id: report.id } })).status).toBe("DISMISSED");
     expect(notifier.sent.some((m) => m.subject.includes("appeal"))).toBe(true);
+    const emails = notifier.sent.length;
+    await expect(decideAppeal(db, notifier, admin, appeal.id, { outcome: "REJECTED", note: "Second try" }, admins)).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(notifier.sent.length).toBe(emails);
   });
 });

@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 async function review(f: FormData) {
   "use server";
   await requireAdmin();
-  await startReview(getDb(), getNotifier(), await currentActor(), String(f.get("id") ?? "")).catch(() => undefined);
+  await startReview(getDb(), await currentActor(), String(f.get("id") ?? "")).catch(() => undefined);
   revalidatePath("/admin/reports");
 }
 

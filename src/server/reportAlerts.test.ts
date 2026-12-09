@@ -5,7 +5,7 @@ import { fileReport } from "./account";
 import { sendDueAdvisories } from "./advisory";
 import type { Db } from "./db";
 import { createListing } from "./listings";
-import { SkippedNotifier, type Notifier } from "./notify";
+import { EmailError, SkippedNotifier, type Notifier } from "./notify";
 import { PostgresRateLimiter } from "./rateLimit";
 import { alertsAreOn, sendReportAlerts, timeLimit } from "./reportAlerts";
 
@@ -139,6 +139,22 @@ describe("the three-month reminder", () => {
     const later = mailbox();
     await sendDueAdvisories(db, later.notifier, new Date(Date.now() + (ADVISORY_EVERY_DAYS + 1) * 86_400_000), true);
     expect(later.sent.map((m) => m.to)).toEqual(expect.arrayContaining([due, unlucky]));
+  });
+
+  it("stops the run when the email quota is used up, and records only what was sent", async () => {
+    await db.user.updateMany({ data: { termsAcceptedAt: new Date() } });
+    for (let i = 0; i < 5; i++) await agreed(400);
+    let calls = 0;
+    const quota: Notifier = {
+      async send() {
+        calls += 1;
+        if (calls > 2) throw new EmailError(429, "daily_quota_exceeded");
+      },
+    };
+    const before = await db.auditLog.count({ where: { action: "USER_ADVISORY_SENT" } });
+    expect(await sendDueAdvisories(db, quota, new Date(), true)).toBe(2);
+    expect(calls).toBe(3);
+    expect(await db.auditLog.count({ where: { action: "USER_ADVISORY_SENT" } })).toBe(before + 2);
   });
 
   it("sends no more than one batch in a run", async () => {

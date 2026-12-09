@@ -16,6 +16,10 @@ export async function runDailyMaintenance(db: Db) {
   const tokens = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
   const removedPhotos = await purgeRemovedPhotos(db, getStorage());
   const purged = await purgeDeletedAccounts(db);
-  const advisories = await sendDueAdvisories(db, getNotifier(), now);
+  // Email is last and never fails the job: everything above has already run.
+  const advisories = await sendDueAdvisories(db, getNotifier(), now).catch(() => {
+    console.error(JSON.stringify({ level: "error", msg: "advisory emails failed" }));
+    return 0;
+  });
   return { expiredListings: expired.count, rateLimitRows: limits.count, tokens: tokens.count, purgedAccounts: purged, removedPhotos, advisories };
 }

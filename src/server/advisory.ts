@@ -1,6 +1,6 @@
 import { ADVISORY_BATCH, ADVISORY_EVERY_DAYS, ADVISORY_POINTS } from "@/lib/advisory";
 import type { Db } from "./db";
-import { SkippedNotifier, safeSend, type Notifier } from "./notify";
+import { SkippedNotifier, trySend, type Notifier } from "./notify";
 
 const DAY_MS = 86_400_000;
 const SENT = "USER_ADVISORY_SENT";
@@ -8,7 +8,7 @@ const SENT = "USER_ADVISORY_SENT";
 /**
  * Emails the reminder to people who have not had it, or agreed to the Terms, in the last ADVISORY_EVERY_DAYS days.
  * Off unless ADVISORY_EMAILS=1, because it writes to every user. Only a message that was really sent is recorded,
- * so a failure is tried again the next day.
+ * so a failure is tried again the next day. The run stops early when the quota is used up or the key is refused.
  */
 export async function sendDueAdvisories(db: Db, notifier: Notifier, now = new Date(), enabled = process.env.ADVISORY_EMAILS === "1") {
   if (!enabled || notifier instanceof SkippedNotifier) return 0;
@@ -32,7 +32,10 @@ export async function sendDueAdvisories(db: Db, notifier: Notifier, now = new Da
 
   let sent = 0;
   for (const user of due) {
-    if (!(await safeSend(notifier, user.email, "A reminder about the Gharmatch rules", text))) continue;
+    const result = await trySend(notifier, user.email, "A reminder about the Gharmatch rules", text);
+    // A used-up quota or a refused key fails every message, so stop there. Tomorrow's run tries again.
+    if (result === "stop") break;
+    if (result === "failed") continue;
     await db.auditLog.create({ data: { actorId: "system", action: SENT, targetType: "ADVISORY", targetId: user.id, createdAt: now } });
     sent += 1;
   }

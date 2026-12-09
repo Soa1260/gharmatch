@@ -1,6 +1,6 @@
 # Incident response and admin moderation
 
-A report is a reason to look, not a finding. Protect the person first, then decide fairly. Review at `/admin/reports`. The reporter is emailed at each step, without details.
+A report is a reason to look, not a finding. Protect the person first, then decide fairly. Review at `/admin/reports`. The reporter is emailed a receipt and the decision, without details. Starting a review sends no email, to save quota.
 
 ## Severity and the first response
 | Severity | Categories | What the system does | Your target |

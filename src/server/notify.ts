@@ -2,6 +2,21 @@ export interface Notifier {
   send(to: string, subject: string, text: string): Promise<void>;
 }
 
+/** Thrown when Resend answers with an error. Carries the status and Resend's error name, never the address or content. */
+export class EmailError extends Error {
+  constructor(
+    readonly status: number,
+    readonly reason: string,
+  ) {
+    super(`Email failed with status ${status}${reason ? ` (${reason})` : ""}`);
+  }
+
+  /** 429 with daily_quota_exceeded or monthly_quota_exceeded: nothing else will go out until the quota resets. */
+  get quotaHit(): boolean {
+    return this.status === 429 && /quota/i.test(this.reason);
+  }
+}
+
 /** Sends plain email through Resend. Messages are kept generic on purpose: no names, no details of an incident. */
 export class ResendNotifier implements Notifier {
   constructor(
@@ -16,7 +31,16 @@ export class ResendNotifier implements Notifier {
       body: JSON.stringify({ from: this.from, to, subject, text }),
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) throw new Error(`Email failed with status ${res.status}`);
+    if (!res.ok) {
+      let reason = "";
+      try {
+        const body = (await res.json()) as { name?: unknown };
+        if (typeof body?.name === "string") reason = body.name.slice(0, 60);
+      } catch {
+        // The body is only used for the log line.
+      }
+      throw new EmailError(res.status, reason);
+    }
   }
 }
 
@@ -28,18 +52,33 @@ export class SkippedNotifier implements Notifier {
 }
 
 export function getNotifier(): Notifier {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
+  const key = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
   return key && from ? new ResendNotifier(key, from) : new SkippedNotifier();
 }
 
-/** A notification must never break the action that caused it. */
-export async function safeSend(n: Notifier, to: string, subject: string, text: string): Promise<boolean> {
+export type SendResult = "sent" | "failed" | "stop";
+
+/**
+ * Like safeSend, but says whether further messages are worth trying. "stop" means every message would fail the same
+ * way: the key is refused (401, 403) or the rate or quota is used up (429). Never throws.
+ */
+export async function trySend(n: Notifier, to: string, subject: string, text: string): Promise<SendResult> {
   try {
     await n.send(to, subject, text);
-    return true;
-  } catch {
-    console.error(JSON.stringify({ level: "error", msg: "notification failed" }));
-    return false;
+    return "sent";
+  } catch (e) {
+    const status = e instanceof EmailError ? e.status : undefined;
+    const reason = e instanceof EmailError ? e.reason : e instanceof Error ? e.name : "unknown";
+    console.error(JSON.stringify({ level: "error", msg: "notification failed", status, reason }));
+    return status === 401 || status === 403 || status === 429 ? "stop" : "failed";
   }
+}
+
+/**
+ * A notification must never break the action that caused it. Returns false on any failure (Resend down, timeout,
+ * quota used up, bad key) and logs why, without the address or the message.
+ */
+export async function safeSend(n: Notifier, to: string, subject: string, text: string): Promise<boolean> {
+  return (await trySend(n, to, subject, text)) === "sent";
 }

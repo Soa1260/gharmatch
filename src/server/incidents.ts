@@ -48,14 +48,12 @@ async function heldForAnotherReason(db: Db, reportId: string, type: string, id: 
   return false;
 }
 
-export async function startReview(db: Db, notifier: Notifier, actor: Actor | null, reportId: string, admins?: string[]) {
+export async function startReview(db: Db, actor: Actor | null, reportId: string, admins?: string[]) {
   const admin = await requireAdminUser(db, actor, admins);
   const res = await db.report.updateMany({ where: { id: reportId, status: "OPEN" }, data: { status: "UNDER_REVIEW" } });
   if (res.count === 0) throw new AppError("CONFLICT", "That report is not waiting for review.");
   await audit(db, admin.id, "REPORT_REVIEW_STARTED", "REPORT", reportId);
-  const r = await db.report.findUniqueOrThrow({ where: { id: reportId }, select: { reporterId: true } });
-  const to = await reporterEmail(db, r.reporterId);
-  if (to) await safeSend(notifier, to, "Your report is being reviewed", "A person on our team has started looking at your report. We will email you when it is decided. If you are in danger, call 112.");
+  // No email here. The reporter already has a receipt and hears again when the report is decided, which saves quota.
 }
 
 const resolveSchema = z.object({ outcome: z.enum(["ACTION", "DISMISS"]), note: z.string().trim().min(3).max(500) });
@@ -72,11 +70,13 @@ export async function resolveReport(db: Db, notifier: Notifier, actor: Actor | n
   if (!report) throw new AppError("NOT_FOUND", "Report not found.");
   if (report.status === "ACTIONED" || report.status === "DISMISSED") throw new AppError("CONFLICT", "That report is already closed.");
 
-  if (input.outcome === "ACTION") await applyRestriction(db, report.targetType, report.targetId);
-  await db.report.update({
-    where: { id: reportId },
+  // Close it only if it is still open, so a double click or two admins at once cannot decide it, or email, twice.
+  const closed = await db.report.updateMany({
+    where: { id: reportId, status: { in: ["OPEN", "UNDER_REVIEW"] } },
     data: { status: input.outcome === "ACTION" ? "ACTIONED" : "DISMISSED", resolutionNote: input.note, resolvedAt: new Date() },
   });
+  if (closed.count === 0) throw new AppError("CONFLICT", "That report is already closed.");
+  if (input.outcome === "ACTION") await applyRestriction(db, report.targetType, report.targetId);
   await audit(db, admin.id, input.outcome === "ACTION" ? "REPORT_ACTIONED" : "REPORT_DISMISSED", "REPORT", reportId, input.note);
 
   const to = await reporterEmail(db, report.reporterId);
@@ -138,7 +138,9 @@ export async function decideAppeal(db: Db, notifier: Notifier, actor: Actor | nu
   if (!appeal) throw new AppError("NOT_FOUND", "Appeal not found.");
   if (appeal.status !== "OPEN") throw new AppError("CONFLICT", "That appeal is already decided.");
 
-  await db.appeal.update({ where: { id: appealId }, data: { status: input.outcome, decisionNote: input.note, decidedAt: new Date() } });
+  // Decide it only if it is still open, so it cannot be decided, or emailed, twice.
+  const decided = await db.appeal.updateMany({ where: { id: appealId, status: "OPEN" }, data: { status: input.outcome, decisionNote: input.note, decidedAt: new Date() } });
+  if (decided.count === 0) throw new AppError("CONFLICT", "That appeal is already decided.");
   let stillHeld = false;
   if (input.outcome === "UPHELD") {
     stillHeld = await heldForAnotherReason(db, appeal.report.id, appeal.report.targetType, appeal.report.targetId);
