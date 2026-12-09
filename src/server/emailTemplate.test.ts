@@ -11,11 +11,11 @@ describe("renderEmail", () => {
   });
 
   it("turns one link line into a button and keeps several as links", () => {
-    const one = renderEmail("Your report has been decided", "We looked at it.\nOpen your report: https://gharmatch.space/me");
+    const one = renderEmail("A decision on your report", "We looked at it.\nOpen your report: https://gharmatch.space/me");
     expect(one).toContain('href="https://gharmatch.space/me"');
-    expect(one).toContain("Open your report &rarr;");
+    expect(one).toContain(">Open your report</a>");
     const two = renderEmail("New report", "Open: https://gharmatch.space/a\nAdmin: https://gharmatch.space/b");
-    expect(two).not.toContain("&rarr;");
+    expect(two).not.toContain("padding:14px 30px");
     expect(two).toContain('href="https://gharmatch.space/b"');
   });
 
@@ -31,10 +31,10 @@ describe("renderEmail", () => {
   });
 
   it("labels the message by its subject", () => {
-    expect(kickerFor("New report on a listing")).toBe("Safety");
-    expect(kickerFor("Your appeal was decided")).toBe("Safety");
-    expect(kickerFor("Gharmatch test email")).toBe("Test");
-    expect(kickerFor("A reminder of the house rules")).toBe("Service notice");
+    expect(kickerFor("Urgent: A report awaits your review")).toBe("For the Gharmatch team");
+    expect(kickerFor("A decision on your appeal")).toBe("Safety and trust");
+    expect(kickerFor("A test of Gharmatch correspondence")).toBe("Test message");
+    expect(kickerFor("A reminder of the Gharmatch house rules")).toBe("House rules");
   });
 
   it("escapes quotes", () => {

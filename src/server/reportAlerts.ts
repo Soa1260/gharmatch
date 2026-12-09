@@ -26,9 +26,9 @@ export function alertsAreOn(notifier: Notifier, recipients: string[] = alertReci
 
 /** The time limit to show with a report. These follow section 9 of the Terms. */
 export function timeLimit(category: string, severity: string): string {
-  if (category === "IMPERSONATION_PRIVATE_IMAGE") return "Remove or disable within 2 hours of receipt.";
-  if (severity !== "MEDIUM") return "Look now. If it complains of unlawful content, handle it within 36 hours. Acknowledge within 24 hours.";
-  return "Acknowledge within 24 hours. Resolve within 7 days, or within 36 hours if it complains of unlawful content.";
+  if (category === "IMPERSONATION_PRIVATE_IMAGE") return "It must be removed or disabled within 2 hours of its receipt.";
+  if (severity !== "MEDIUM") return "Kindly attend to it at once. It must be acknowledged within 24 hours and, should it concern unlawful content, resolved within 36 hours.";
+  return "It must be acknowledged within 24 hours and resolved within 7 days, or within 36 hours should it concern unlawful content.";
 }
 
 /**
@@ -42,13 +42,13 @@ export async function sendReportAlerts(db: Db, notifier: Notifier, report: Filed
   const urgent = report.severity !== "MEDIUM";
 
   if (recipients.length === 0) console.error(JSON.stringify({ level: "error", msg: "new report, but nobody is set to be alerted" }));
-  const subject = `${urgent ? "URGENT: " : ""}Gharmatch report: ${kind}`;
+  const subject = `${urgent ? "Urgent: " : ""}A report awaits your review`;
   const text = [
-    `A new ${report.severity.toLowerCase()} report about a ${report.targetType === "REQUIREMENT" ? "search" : report.targetType.toLowerCase()} has arrived.`,
-    `Type: ${kind}`,
+    `A report of ${report.severity.toLowerCase()} concern has been received regarding a ${report.targetType === "REQUIREMENT" ? "search" : report.targetType.toLowerCase()}, and it awaits your review.`,
+    `Category: ${kind}`,
     `Reference: ${report.id}`,
     timeLimit(report.category, report.severity),
-    `Open it: ${site}/admin/reports`,
+    `Review the report: ${site}/admin/reports`,
   ].join("\n");
   let teamAlerted = 0;
   for (const to of recipients) if (await safeSend(notifier, to, subject, text)) teamAlerted += 1;
@@ -59,11 +59,12 @@ export async function sendReportAlerts(db: Db, notifier: Notifier, report: Filed
     ? await safeSend(
         notifier,
         reporter.email,
-        "We have received your report",
+        "Your report has been received",
         [
-          `Your report has arrived. Reference: ${report.id}.`,
-          "A person will review it. If you are in danger, call 112 now. Gharmatch is not an emergency or police service.",
-          ...(grievance ? [`To add something, write to ${grievance} and quote the reference.`] : []),
+          "Thank you for bringing this matter to our attention. Your report has safely reached us, and a member of our team shall review it with due care.",
+          `Reference: ${report.id}`,
+          "Should you be in any danger, we urge you to call 112 at once. Gharmatch is neither an emergency service nor the police.",
+          ...(grievance ? [`Should you wish to add anything further, kindly write to ${grievance}, quoting the reference above.`] : []),
         ].join("\n"),
       )
     : false;

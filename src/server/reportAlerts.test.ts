@@ -59,7 +59,7 @@ describe("a report of impersonation or a private image", () => {
 
     const [team, receipt] = mail.sent;
     expect(team?.to).toBe("team@example.test");
-    expect(team?.subject).toMatch(/^URGENT: /);
+    expect(team?.subject).toMatch(/^Urgent: /);
     expect(team?.text).toMatch(/within 2 hours/);
     expect(team?.text).toContain(filed.id);
     expect(receipt?.to).toBe(await emailOf(reporter.id));
@@ -83,7 +83,7 @@ describe("report alerts", () => {
     const { reporter, filed } = await reportedHome("OTHER");
     const mail = mailbox();
     await sendReportAlerts(db, mail.notifier, filed, reporter.id, ["team@example.test"]);
-    expect(mail.sent[0]?.subject).not.toMatch(/URGENT/);
+    expect(mail.sent[0]?.subject).not.toMatch(/Urgent/);
     expect(mail.sent[0]?.text).toMatch(/7 days/);
   });
 

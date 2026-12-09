@@ -45,15 +45,15 @@ export async function GET(req: Request) {
   if (!to || !key || !from) return NextResponse.json({ setup, sent: false, note: !to ? "pick to=resend or to=admin" : "email not configured" });
 
   const text = [
-    "This is a test from Gharmatch, sent to check that email works on the live setup.",
-    "Status: delivered",
+    "This message has been sent to confirm that Gharmatch's correspondence is in good order.",
+    "Status: Delivered",
     `Sent: ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC`,
-    "If you can read this, report alerts, receipts and decisions will reach people too.",
-    `Open Gharmatch: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://gharmatch.space"}`,
+    "Should it have reached you, report alerts, receipts and decisions shall reach our members in the same manner.",
+    `Visit Gharmatch: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://gharmatch.space"}`,
   ].join("\n");
 
   try {
-    await new ResendNotifier(key, from).send(to, "Gharmatch test email", text);
+    await new ResendNotifier(key, from).send(to, "A test of Gharmatch correspondence", text);
     return NextResponse.json({ setup, sent: true, to: mask(to) });
   } catch (e) {
     const status = e instanceof EmailError ? e.status : undefined;

@@ -83,9 +83,9 @@ export async function resolveReport(db: Db, notifier: Notifier, actor: Actor | n
   if (to) {
     const body =
       input.outcome === "ACTION"
-        ? "We reviewed your report and have taken action. Thank you for telling us."
-        : "We reviewed your report and did not find enough to act on. If you still feel unsafe, please report again with more detail, and call 112 in an emergency.";
-    await safeSend(notifier, to, "Your report has been decided", body);
+        ? "We have reviewed your report with care and have taken action upon it. We are grateful to you for bringing the matter to our notice."
+        : "We have reviewed your report with care, but found insufficient grounds upon which to act. Should you still feel unsafe, we would ask that you report the matter again with further detail and, in an emergency, call 112 at once.";
+    await safeSend(notifier, to, "A decision on your report", body);
   }
 }
 
@@ -154,8 +154,8 @@ export async function decideAppeal(db: Db, notifier: Notifier, actor: Actor | nu
     await safeSend(
       notifier,
       u.email,
-      "Your appeal has been decided",
-      stillHeld ? "Your appeal was accepted. A hold remains for a separate reason that still needs a review." : input.outcome === "UPHELD" ? "Your appeal was accepted and the restriction has been lifted. You can resume your listing from your dashboard." : "Your appeal was reviewed and the restriction stays. You can write to our grievance email if you want it looked at again.",
+      "A decision on your appeal",
+      stillHeld ? "Your appeal has been accepted. A hold nonetheless remains upon your listing for a separate reason, which still awaits review." : input.outcome === "UPHELD" ? "Your appeal has been accepted and the restriction lifted. You may resume your listing from your dashboard at your convenience." : "Your appeal has been reviewed with care, and the restriction shall remain. Should you wish the matter to be considered afresh, you may write to our grievance officer.",
     );
   }
 }

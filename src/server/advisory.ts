@@ -24,7 +24,7 @@ export async function sendDueAdvisories(db: Db, notifier: Notifier, now = new Da
 
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const text = [
-    "This is a reminder about the rules you agreed to on Gharmatch. It is a service notice, not marketing.",
+    "We write to remind you, with respect, of the rules to which you agreed upon joining Gharmatch.",
     ...ADVISORY_POINTS.map((p) => `- ${p}`),
     `Terms of Use: ${site}/terms`,
     `Privacy Policy: ${site}/privacy`,
@@ -32,7 +32,7 @@ export async function sendDueAdvisories(db: Db, notifier: Notifier, now = new Da
 
   let sent = 0;
   for (const user of due) {
-    const result = await trySend(notifier, user.email, "A reminder about the Gharmatch rules", text);
+    const result = await trySend(notifier, user.email, "A reminder of the Gharmatch house rules", text);
     // A used-up quota or a refused key fails every message, so stop there. Tomorrow's run tries again.
     if (result === "stop") break;
     if (result === "failed") continue;

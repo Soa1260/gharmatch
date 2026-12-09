@@ -116,7 +116,7 @@ describe("incident handling", () => {
     expect(done).toMatchObject({ status: "ACTIONED", resolutionNote: "Confirmed with the building" });
     expect(done.resolvedAt).not.toBeNull();
     // Starting a review sends nothing. Only the decision is emailed.
-    expect(notifier.sent.map((m) => m.subject)).toEqual(["Your report has been decided"]);
+    expect(notifier.sent.map((m) => m.subject)).toEqual(["A decision on your report"]);
     expect(JSON.stringify(notifier.sent)).not.toContain("Private details");
     await expect(resolveReport(db, notifier, admin, report.id, { outcome: "DISMISS", note: "again" }, admins)).rejects.toMatchObject({ code: "CONFLICT" });
     expect(notifier.sent.length).toBe(1);
