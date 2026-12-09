@@ -24,6 +24,7 @@ export class ResendNotifier implements Notifier {
   constructor(
     private readonly apiKey: string,
     private readonly from: string,
+    private readonly replyTo?: string,
   ) {}
 
   async send(to: string, subject: string, text: string): Promise<void> {
@@ -31,7 +32,7 @@ export class ResendNotifier implements Notifier {
       method: "POST",
       headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
       // Plain text is always sent too, so a client that blocks HTML still shows the whole message.
-      body: JSON.stringify({ from: this.from, to, subject, text, html: renderEmail(subject, text) }),
+      body: JSON.stringify({ from: this.from, to, subject, text, html: renderEmail(subject, text), ...(this.replyTo ? { reply_to: this.replyTo } : {}) }),
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) {
@@ -54,10 +55,24 @@ export class SkippedNotifier implements Notifier {
   }
 }
 
+/**
+ * The address emails go out from. Resend refuses a sender whose domain it has not verified, so EMAIL_FROM is used only
+ * when it is on the verified domain (RESEND_EMAIL_DOMAIN, set by the Resend integration). Otherwise the emails go out
+ * as Gharmatch from that verified domain, so a mistyped EMAIL_FROM cannot stop every email.
+ */
+export function senderAddress(from = process.env.EMAIL_FROM, verified = process.env.RESEND_EMAIL_DOMAIN): string | undefined {
+  const f = from?.trim();
+  const v = verified?.trim().toLowerCase();
+  if (f && (!v || domainOf(f) === v)) return f;
+  return v ? `Gharmatch <notifications@${v}>` : undefined;
+}
+
 export function getNotifier(): Notifier {
   const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-  return key && from ? new ResendNotifier(key, from) : new SkippedNotifier();
+  const from = senderAddress();
+  // Replies go to the grievance inbox, which someone reads, rather than to an address nobody checks.
+  const replyTo = process.env.NEXT_PUBLIC_GRIEVANCE_EMAIL?.trim() || undefined;
+  return key && from ? new ResendNotifier(key, from, replyTo) : new SkippedNotifier();
 }
 
 export type SendResult = "sent" | "failed" | "stop";

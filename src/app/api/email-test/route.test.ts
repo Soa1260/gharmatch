@@ -48,11 +48,13 @@ describe("email test route", () => {
     expect(body).not.toContain("re_test");
   });
 
-  it("spots a sender on another domain", async () => {
+  it("spots a sender on another domain and sends from the verified domain instead", async () => {
     process.env.EMAIL_FROM = "alerts@other.com";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
+    const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
     const r = await (await call(`token=${TOKEN}&to=resend`)).json();
-    expect(r.setup.fromDomainMatchesVerified).toBe(false);
+    expect(r.setup).toMatchObject({ fromDomainMatchesVerified: false, usingVerifiedDomainSender: true });
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body).from).toBe("Gharmatch <notifications@mail.example.com>");
     expect(domainOf("Name <a@B.com>")).toBe("b.com");
   });
 });

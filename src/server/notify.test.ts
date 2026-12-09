@@ -13,6 +13,7 @@ function answer(status: number, body: unknown) {
 
 describe("email", () => {
   it("skips email when the key or the sender is missing", () => {
+    vi.stubEnv("RESEND_EMAIL_DOMAIN", "");
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("EMAIL_FROM", "Gharmatch <alerts@example.com>");
     expect(getNotifier()).toBeInstanceOf(SkippedNotifier);
@@ -59,5 +60,19 @@ describe("email", () => {
   it("knows a used-up quota", () => {
     expect(new EmailError(429, "daily_quota_exceeded").quotaHit).toBe(true);
     expect(new EmailError(429, "rate_limit_exceeded").quotaHit).toBe(false);
+  });
+});
+
+describe("senderAddress", () => {
+  it("keeps EMAIL_FROM when it is on the verified domain, or when no domain is known", async () => {
+    const { senderAddress } = await import("./notify");
+    expect(senderAddress("Gharmatch <a@gharmatch.space>", "gharmatch.space")).toBe("Gharmatch <a@gharmatch.space>");
+    expect(senderAddress("a@x.com", undefined)).toBe("a@x.com");
+  });
+  it("falls back to the verified domain when EMAIL_FROM is on another one or missing", async () => {
+    const { senderAddress } = await import("./notify");
+    expect(senderAddress("a@gmail.com", "Mail.Gharmatch.space")).toBe("Gharmatch <notifications@mail.gharmatch.space>");
+    expect(senderAddress(undefined, "gharmatch.space")).toBe("Gharmatch <notifications@gharmatch.space>");
+    expect(senderAddress(undefined, undefined)).toBeUndefined();
   });
 });

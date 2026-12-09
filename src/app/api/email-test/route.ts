@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { adminEmails } from "@/lib/env";
-import { EmailError, ResendNotifier, domainOf } from "@/server/notify";
+import { EmailError, ResendNotifier, domainOf, senderAddress } from "@/server/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +31,15 @@ export async function GET(req: Request) {
   if (!tokenOk(url.searchParams.get("token"))) return new NextResponse("Not found", { status: 404 });
 
   const key = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
+  const configured = process.env.EMAIL_FROM?.trim();
   const verified = process.env.RESEND_EMAIL_DOMAIN?.trim().toLowerCase();
-  const fromDomain = domainOf(from);
+  const from = senderAddress();
   const setup = {
     hasKey: Boolean(key),
-    hasFrom: Boolean(from),
-    fromDomainMatchesVerified: verified && fromDomain ? fromDomain === verified || fromDomain.endsWith(`.${verified}`) : null,
+    hasFrom: Boolean(configured),
+    hasVerifiedDomain: Boolean(verified),
+    fromDomainMatchesVerified: verified && configured ? domainOf(configured) === verified : null,
+    usingVerifiedDomainSender: Boolean(from && from !== configured),
   };
 
   const which = url.searchParams.get("to");
