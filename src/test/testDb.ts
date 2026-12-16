@@ -105,3 +105,8 @@ export const validRequirement = {
   occupants: 2,
   intro: "Software engineer, quiet, works from the office most days.",
 };
+
+/** Moves reports back past their quiet period (30 to 50 minutes), as if they had been filed an hour ago. */
+export async function pastQuietPeriod(db: Db, ...reportIds: string[]) {
+  await db.report.updateMany({ where: { id: { in: reportIds } }, data: { createdAt: new Date(Date.now() - 60 * 60_000) } });
+}

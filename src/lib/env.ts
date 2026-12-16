@@ -5,7 +5,7 @@ const schema = z.object({
   AUTH_SECRET: z.string().min(32),
   AUTH_GOOGLE_ID: z.string().min(1),
   AUTH_GOOGLE_SECRET: z.string().min(1),
-  // Optional: only the report and appeal notification emails use them. Without them those emails are skipped.
+  // Optional: every email the site sends uses them (reports, appeals, requests and visits). Without them emails are skipped.
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   ADMIN_EMAILS: z.string().default(""),

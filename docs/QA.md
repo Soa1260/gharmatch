@@ -71,7 +71,7 @@ Run against a Neon dev branch with real Google credentials (Resend is optional, 
 - [ ] CCTV ticked without camera places, who sees recordings, and the no-indoor-cameras confirmation is refused
 - [ ] Admin records identity, ownership, inspection for a listing: three separate lines appear with dates; clearing removes them; audit log lists each action
 - [ ] Visit: tenant requests, owner confirms with a named person, tenant checks in, then out; calendar file downloads; owner sees a woman visitor as Verified tenant
-- [ ] Report as unauthorized entry: listing pauses, reporter gets an email at review and at decision, owner can appeal from the dashboard
+- [ ] Report as unauthorized entry: listing pauses, reporter gets a receipt email and a decision email (none when review starts), owner can appeal from the dashboard
 - [ ] Open /help/directory: each entry shows source and status; verify the numbers marked not yet checked
 
 ## Quality

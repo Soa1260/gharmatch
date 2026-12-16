@@ -60,7 +60,7 @@ All are validated in `src/lib/env.ts`. See `.env.example`.
 | `DATABASE_URL` | Neon **pooled** connection string |
 | `AUTH_SECRET`, `AUTH_URL` | Auth.js. Generate the secret with `npx auth secret` |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google sign-in |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Emails to people whose report or appeal was decided. Sign-in is Google only |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Report and appeal emails, the notice to an owner whose home is hidden, new and accepted requests, and cancelled visits. Sign-in is Google only |
 | `ADMIN_EMAILS` | Comma-separated emails allowed into `/admin` and `/admin/reports` |
 | `CRON_SECRET` | Bearer token Vercel Cron sends to `/api/cron/daily` |
 | `NEXT_PUBLIC_SITE_URL` | Metadata, sitemap, and the domain named in the legal pages |
@@ -74,7 +74,7 @@ All are validated in `src/lib/env.ts`. See `.env.example`.
 
 1. **Neon**: create a project in the closest region. Copy the *pooled* connection string. Run `npx prisma migrate deploy` once against it from your machine.
 2. **Google**: create an OAuth client. Authorised redirect URI: `https://<your-domain>/api/auth/callback/google`. Move the consent screen from Testing to In production, or only listed test users can sign in.
-3. **Resend** (optional): add and verify a sending domain, create an API key. Only report and appeal emails use it.
+3. **Resend** (optional): add and verify a sending domain, create an API key. Without it no emails are sent. Emails about requests and answers carry no names, contact details or messages. One person gets at most one new-request email in each 3-hour block and 10 answer emails a day, and all of these share a budget of 40 a day so safety emails keep room on the free plan (limits are in `src/server/interestAlerts.ts`).
 4. **Vercel**: import the repository, add every variable from the table above (Production and Preview), deploy. `vercel.json` pins the `bom1` region and registers one daily cron. Pushes to `main` deploy automatically.
 5. Open `/api/health`, then sign in with an email in `ADMIN_EMAILS` and open `/admin/reports`.
 

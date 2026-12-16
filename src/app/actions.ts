@@ -7,7 +7,11 @@ import { ZodError } from "zod";
 import { blockUser, clearTrustedContact, fileReport, saveProfile, saveTrustedContact, unblockById } from "@/server/account";
 import { getDb } from "@/server/db";
 import { getNotifier } from "@/server/notify";
-import { sendReportAlerts } from "@/server/reportAlerts";
+import { sendAppealAlert, sendReportAlerts } from "@/server/reportAlerts";
+import { alertCancelledVisitsAfter } from "@/server/visitAlerts";
+import { quietEndsAt } from "@/server/quietPeriod";
+import { scheduleTakedownNotice } from "@/server/takedownNotice";
+import { sendInterestAlert, type InterestAlertKind } from "@/server/interestAlerts";
 import { AppError } from "@/server/errors";
 import { blockFromInterest, respondToInterest, sendInterest, inviteTenant, withdrawInterest } from "@/server/interests";
 import { confirmStillAvailable, createListing, setListingStatus, updateListing } from "@/server/listings";
@@ -162,13 +166,18 @@ export async function createRequirementAction(_: FormState, f: FormData): Promis
   redirect("/dashboard");
 }
 
+/** Emails go out after the reply, so a slow mail service delays nobody. */
+const alertLater = (interestId: string, kind: InterestAlertKind) =>
+  after(() => sendInterestAlert(getDb(), limiter(), getNotifier(), interestId, kind));
+
 export async function sendInterestAction(_: FormState, f: FormData): Promise<FormState> {
   try {
-    await sendInterest(getDb(), limiter(), await currentActor(), str(f, "listingId"), str(f, "requirementId"), {
+    const sent = await sendInterest(getDb(), limiter(), await currentActor(), str(f, "listingId"), str(f, "requirementId"), {
       message: str(f, "message"),
       acknowledgeConflicts: bool(f, "acknowledgeConflicts"),
       answers: list(f, "answer").map((a) => a.trim()),
     });
+    alertLater(sent.id, "NEW");
   } catch (e) {
     return toState(e);
   }
@@ -178,9 +187,10 @@ export async function sendInterestAction(_: FormState, f: FormData): Promise<For
 
 export async function inviteTenantAction(_: FormState, f: FormData): Promise<FormState> {
   try {
-    await inviteTenant(getDb(), limiter(), await currentActor(), str(f, "listingId"), str(f, "requirementId"), {
+    const sent = await inviteTenant(getDb(), limiter(), await currentActor(), str(f, "listingId"), str(f, "requirementId"), {
       message: str(f, "message"),
     });
+    alertLater(sent.id, "NEW");
   } catch (e) {
     return toState(e);
   }
@@ -190,7 +200,12 @@ export async function inviteTenantAction(_: FormState, f: FormData): Promise<For
 
 export async function respondAction(f: FormData) {
   const decision = str(f, "decision") === "ACCEPT" ? "ACCEPT" : "DECLINE";
-  await respondToInterest(getDb(), await currentActor(), str(f, "interestId"), decision).catch(() => undefined);
+  const interestId = str(f, "interestId");
+  const answered = await respondToInterest(getDb(), await currentActor(), interestId, decision).then(
+    () => true,
+    () => false,
+  );
+  if (answered) alertLater(interestId, "ANSWER");
   revalidatePath("/dashboard");
 }
 
@@ -205,6 +220,7 @@ export async function listingStatusAction(f: FormData) {
   const actor = await currentActor();
   const id = str(f, "listingId");
   if (str(f, "confirm") === "yes") await confirmStillAvailable(getDb(), actor, id).catch(() => undefined);
+  else if (status === "DELETED") await alertCancelledVisitsAfter(getDb(), actor, () => setListingStatus(getDb(), actor, id, status)).catch(() => undefined);
   else await setListingStatus(getDb(), actor, id, status).catch(() => undefined);
   revalidateTag("listings", "max");
   // A paused or deleted home must leave its cached public page at once.
@@ -223,16 +239,25 @@ export async function reportAction(_: FormState, f: FormData): Promise<FormState
   let held = false;
   try {
     const actor = await currentActor();
+    const targetId = str(f, "targetId");
     const filed = await fileReport(getDb(), limiter(), actor, {
-      targetType: str(f, "targetType"), targetId: str(f, "targetId"), category: str(f, "category"),
+      targetType: str(f, "targetType"), targetId, category: str(f, "category"),
       details: str(f, "details") || undefined,
       incidentAt: str(f, "incidentAt") || undefined,
     });
     // Listing pages are cached for an hour. Anything just paused must leave the public page now, not later.
     held = filed.held;
-    if (held) revalidatePath("/listings/[slug]", "page");
+    if (held) {
+      revalidatePath("/listings/[slug]", "page");
+      // The owner hears 30 to 50 minutes from now, never at the moment of the report.
+      after(() => scheduleTakedownNotice(getDb(), getNotifier(), filed.targetType, targetId, new Date(), quietEndsAt(filed.id, filed.createdAt)));
+    }
     // The report is already saved and any hold applied. Emails go out after the reply, so a slow mail service delays nobody.
-    after(() => sendReportAlerts(getDb(), getNotifier(), filed, actor!.id));
+    after(() =>
+      sendReportAlerts(getDb(), getNotifier(), filed, actor!.id).catch(() =>
+        console.error(JSON.stringify({ level: "error", msg: "report alerts failed" })),
+      ),
+    );
   } catch (e) {
     return toState(e);
   }
@@ -243,13 +268,15 @@ export async function reportAction(_: FormState, f: FormData): Promise<FormState
 }
 
 export async function blockAction(f: FormData) {
-  await blockUser(getDb(), await currentActor(), str(f, "userId")).catch(() => undefined);
+  const actor = await currentActor();
+  await alertCancelledVisitsAfter(getDb(), actor, () => blockUser(getDb(), actor, str(f, "userId")), undefined, true).catch(() => undefined);
   revalidatePath("/dashboard");
 }
 
 /** Block from a waiting request, without needing the other person's account id on the page. */
 export async function blockFromInterestAction(f: FormData) {
-  await blockFromInterest(getDb(), await currentActor(), str(f, "interestId")).catch(() => undefined);
+  const actor = await currentActor();
+  await alertCancelledVisitsAfter(getDb(), actor, () => blockFromInterest(getDb(), actor, str(f, "interestId")), undefined, true).catch(() => undefined);
   revalidatePath("/dashboard");
 }
 
@@ -305,7 +332,8 @@ export async function confirmVisitAction(_: FormState, f: FormData): Promise<For
  */
 export async function cancelVisitAction(_: FormState, f: FormData): Promise<FormState> {
   try {
-    await cancelVisit(getDb(), await currentActor(), str(f, "visitId"));
+    const actor = await currentActor();
+    await alertCancelledVisitsAfter(getDb(), actor, () => cancelVisit(getDb(), actor, str(f, "visitId")));
   } catch (e) {
     return toState(e);
   }
@@ -353,7 +381,9 @@ export async function lookupRecordsAction(_: RecordsState, f: FormData): Promise
 
 export async function fileAppealAction(_: FormState, f: FormData): Promise<FormState> {
   try {
-    await fileAppeal(getDb(), await currentActor(), { reportId: str(f, "reportId"), message: str(f, "message") });
+    const reportId = str(f, "reportId");
+    await fileAppeal(getDb(), await currentActor(), { reportId, message: str(f, "message") });
+    after(() => sendAppealAlert(getNotifier(), reportId));
   } catch (e) {
     return toState(e);
   }

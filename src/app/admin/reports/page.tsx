@@ -10,6 +10,8 @@ import { getDb } from "@/server/db";
 import { decideAppeal, resolveReport, startReview } from "@/server/incidents";
 import { getNotifier } from "@/server/notify";
 import { alertsAreOn, timeLimit } from "@/server/reportAlerts";
+import { alertCancelledVisitsAfter } from "@/server/visitAlerts";
+import { visitsInvolving } from "@/server/visits";
 import { currentActor, requireAdmin } from "@/server/session";
 
 export const metadata: Metadata = { title: "Reports", robots: { index: false } };
@@ -18,7 +20,7 @@ export const dynamic = "force-dynamic";
 async function review(f: FormData) {
   "use server";
   await requireAdmin();
-  await startReview(getDb(), getNotifier(), await currentActor(), String(f.get("id") ?? "")).catch(() => undefined);
+  await startReview(getDb(), await currentActor(), String(f.get("id") ?? "")).catch(() => undefined);
   revalidatePath("/admin/reports");
 }
 
@@ -26,7 +28,13 @@ async function resolve(f: FormData) {
   "use server";
   await requireAdmin();
   const outcome = String(f.get("outcome") ?? "") === "ACTION" ? "ACTION" : "DISMISS";
-  await resolveReport(getDb(), getNotifier(), await currentActor(), String(f.get("id") ?? ""), { outcome, note: String(f.get("note") ?? "") }).catch(() => undefined);
+  const db = getDb();
+  const actor = await currentActor();
+  const id = String(f.get("id") ?? "");
+  const run = () => resolveReport(db, getNotifier(), actor, id, { outcome, note: String(f.get("note") ?? "") });
+  // Banning a person cancels their visits, and the people they were due to meet must hear of it.
+  const report = outcome === "ACTION" ? await db.report.findUnique({ where: { id }, select: { targetType: true, targetId: true } }) : null;
+  await (report?.targetType === "USER" ? alertCancelledVisitsAfter(db, actor, run, visitsInvolving(report.targetId)) : run()).catch(() => undefined);
   revalidatePath("/admin/reports");
   revalidatePath("/listings/[slug]", "page");
 }

@@ -6,6 +6,7 @@ import { unblockAction } from "@/app/actions";
 import { listBlocked } from "@/server/account";
 import { getDb } from "@/server/db";
 import { deleteAccount } from "@/server/deletion";
+import { alertCancelledVisitsAfter } from "@/server/visitAlerts";
 import { currentActor, requireOnboarded } from "@/server/session";
 
 export const metadata: Metadata = { title: "Account", robots: { index: false } };
@@ -22,7 +23,8 @@ export default async function Account() {
   async function remove(f: FormData) {
     "use server";
     if (String(f.get("confirm") ?? "").trim().toLowerCase() !== "delete") return;
-    await deleteAccount(getDb(), await currentActor());
+    const actor = await currentActor();
+    await alertCancelledVisitsAfter(getDb(), actor, () => deleteAccount(getDb(), actor));
     revalidatePath("/listings/[slug]", "page");
     await signOut({ redirectTo: "/" });
   }

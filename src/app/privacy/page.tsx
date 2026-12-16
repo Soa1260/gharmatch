@@ -12,7 +12,7 @@ export default function Privacy() {
     <Page index="Legal" title="Privacy policy">
       <p><strong>Last updated:</strong> {POLICY_UPDATED}</p>
       <p>
-        Gharmatch is an open-source project. You can read how our code handles your data in our <a href={REPO_URL} target="_blank" rel="noopener noreferrer">public repository</a>, for example <code>src/server/contacts.ts</code> and <code>src/lib/safety.ts</code>. This policy explains what personal data the live Gharmatch service collects, why, and your rights under India’s <strong>Digital Personal Data Protection Act, 2023</strong> (“DPDP Act”). The project maintainer named in section 7 is the Data Fiduciary, and you are the Data Principal.
+        Gharmatch is an open-source project. You can read how our code handles your data in our <a href={REPO_URL} target="_blank" rel="noopener noreferrer">public repository</a>, for example <code>src/server/contacts.ts</code> and <code>src/lib/safety.ts</code>. This policy explains what personal data the live Gharmatch service collects, why, and your rights under India’s <strong>Digital Personal Data Protection Act, 2023</strong> (“DPDP Act”). The project maintainer named in section 8 is the Data Fiduciary, and you are the Data Principal.
       </p>
 
       <h2>1. What we collect, and why</h2>
@@ -47,29 +47,42 @@ export default function Privacy() {
       <ul>
         <li><strong>No selling data.</strong> We never sell, rent or share user data with brokers, marketers or lead-generation companies.</li>
         <li><strong>No personal data in logs.</strong> Phone numbers and emails are kept out of our server logs.</li>
-        <li><strong>No marketing.</strong> We only send essential service emails, such as reports and appeals you file, critical account and safety notices, and a reminder about the Terms and Privacy Policy at least once every three months, and never promotional spam.</li>
+        <li><strong>No marketing.</strong> We only send essential service emails, such as reports and appeals you file, critical account and safety notices, and the account emails listed in section 4, and never promotional spam. A reminder about the Terms and Privacy Policy is kept on your dashboard.</li>
         <li><strong>Today there are no ads and no fees.</strong> If the project ever adds optional paid features to cover server costs, we will give notice and update these documents first, and we will still never sell your personal contact details to third parties.</li>
       </ul>
 
-      <h2>4. Infrastructure and service providers</h2>
+      <h2>4. Emails we send</h2>
+      <p>We email only the address on your Google sign-in, and only about your own use of Gharmatch. These are service emails, not newsletters or offers, so there is nothing to subscribe to. They are part of how the service works, and they stop when you delete your account.</p>
+      <ul>
+        <li><strong>Requests and invitations:</strong> when someone sends interest in your home, or a landlord invites you to look at one. To keep your inbox quiet, at most one such email every three hours; the rest wait on your dashboard.</li>
+        <li><strong>Accepted:</strong> when a request or invitation you sent is accepted. We do not email when one is declined.</li>
+        <li><strong>Cancelled visits:</strong> when a visit that had been confirmed is cancelled, so nobody travels for it. It goes to the other person, not to whoever cancelled.</li>
+        <li><strong>Safety reports you file:</strong> a receipt when you file one, and the decision once a person has reviewed it.</li>
+        <li><strong>Appeals you file:</strong> the decision on your appeal.</li>
+        <li><strong>A hold on your listing:</strong> if a listing of yours is taken off the site while it is looked into, we tell you, and you can appeal from your dashboard.</li>
+        <li><strong>To the project maintainers:</strong> when a safety report or an appeal is filed, so a person can look at it quickly.</li>
+      </ul>
+      <p><strong>Limits.</strong> We send a limited number of emails each day, so some emails may be skipped, and an email can be delayed, filtered as spam or lost. Your dashboard always shows the latest, so please do not rely on email alone.</p>
+
+      <h2>5. Infrastructure and service providers</h2>
       <p>These providers store and process data on our behalf, under security duties:</p>
       <ul>
         <li><strong>Vercel</strong>: hosting, with functions set to Mumbai (bom1).</li>
         <li><strong>Neon</strong>: the PostgreSQL database.</li>
         <li><strong>Cloudflare R2</strong>: photo storage.</li>
         <li><strong>Google</strong>: sign-in and map links or embeds.</li>
-        <li><strong>Resend</strong>: report and appeal emails, when switched on.</li>
+        <li><strong>Resend</strong>: sending the service emails described in section 4. It receives your email address and the message.</li>
       </ul>
       <p>Some providers may process or back up data on servers outside India, including in the United States or the European Union, unless the Central Government restricts a destination under Section 16 of the DPDP Act, 2023. Because the project uses free and low-cost tiers, a provider’s limits or outage can make the service slow or unavailable.</p>
 
-      <h2>5. Safety, mediation and law enforcement</h2>
+      <h2>6. Safety, mediation and law enforcement</h2>
       <p>We may keep and share saved report copies, account ids, messages and timestamps, and, for an account that still exists, its name, email and phone:</p>
       <ol>
         <li>with the police or a court when we receive a valid legal request under Indian law, including Section 94 of the Bharatiya Nagarik Suraksha Sanhita, 2023 or the Information Technology Act, 2000, or when needed in good faith to prevent serious physical harm, unlawful surveillance, extortion or fraud; and</li>
         <li>with both people in a match during <strong>Step 2, neutral rule-snapshot facilitation</strong>, under our <Link href="/terms">Terms of Use</Link>, so neither can falsely say the house rules or flatmate expectations were different when they matched.</li>
       </ol>
 
-      <h2>6. Retention, deletion and your rights</h2>
+      <h2>7. Retention, deletion and your rights</h2>
       <ul>
         <li><strong>Listings expire after 30 days</strong> unless you press “Still available” on your dashboard.</li>
         <li><strong>Edit and delete:</strong> you can edit or delete your listings and searches at any time.</li>
@@ -86,7 +99,7 @@ export default function Privacy() {
 
       <p><strong>Security and your duties.</strong> We protect your data with encryption in transit (HTTPS) and strict server-side access controls (see <code>src/server/contacts.ts</code>). Under Section 15 of the DPDP Act, 2023, you must not impersonate anyone, give false information during verification, or file false or frivolous reports or grievances.</p>
 
-      <h2>7. Grievance contact</h2>
+      <h2>8. Grievance contact</h2>
       <p>For data requests, bugs or safety grievances, write to:</p>
       <ul>
         <li><strong>Name:</strong> {op.officer}, Project Maintainer and Grievance Officer</li>

@@ -27,7 +27,7 @@ const confirmSchema = z.object({
 });
 
 /** Cancels visits still waiting or confirmed, so nobody turns up to one that should no longer happen. */
-export const cancelOpenVisits = (db: Db, which: Prisma.VisitWhereInput) =>
+export const cancelOpenVisits = (db: Prisma.TransactionClient, which: Prisma.VisitWhereInput) =>
   db.visit.updateMany({ where: { AND: [which, { status: { in: ["REQUESTED", "CONFIRMED"] } }] }, data: { status: "CANCELLED" } });
 
 /** Every visit this person is on, as the visitor or as the owner of the home. */

@@ -9,7 +9,7 @@
 
 /** Bump when either document changes in a way that needs people to agree again. */
 export const POLICY_VERSION = "2026-11-28.3";
-export const POLICY_UPDATED = "28 November 2026";
+export const POLICY_UPDATED = "16 December 2026";
 
 export const TO_FILL = "[not set]";
 export const LOCATION = "Ahmedabad / Gandhinagar, Gujarat, India";

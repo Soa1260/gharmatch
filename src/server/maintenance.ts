@@ -1,7 +1,5 @@
 import type { Db } from "./db";
-import { sendDueAdvisories } from "./advisory";
 import { purgeDeletedAccounts } from "./deletion";
-import { getNotifier } from "./notify";
 import { purgeRemovedPhotos } from "./photos";
 import { getStorage } from "./storage";
 
@@ -16,6 +14,5 @@ export async function runDailyMaintenance(db: Db) {
   const tokens = await db.verificationToken.deleteMany({ where: { expires: { lt: now } } });
   const removedPhotos = await purgeRemovedPhotos(db, getStorage());
   const purged = await purgeDeletedAccounts(db);
-  const advisories = await sendDueAdvisories(db, getNotifier(), now);
-  return { expiredListings: expired.count, rateLimitRows: limits.count, tokens: tokens.count, purgedAccounts: purged, removedPhotos, advisories };
+  return { expiredListings: expired.count, rateLimitRows: limits.count, tokens: tokens.count, purgedAccounts: purged, removedPhotos };
 }

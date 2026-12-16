@@ -34,7 +34,7 @@ export async function buildSnapshot(db: Db, reporterId: string, type: TargetType
     const r = await db.requirement.findUnique({
       where: { id },
       select: {
-        id: true, tenantId: true, city: true, areas: true, occupantGroup: true, intro: true, status: true,
+        id: true, tenantId: true, city: true, areas: true, occupantGroup: true, intro: true, status: true, flagged: true,
         createdAt: true, tenant: { select: { createdAt: true, emailVerified: true, status: true } },
       },
     });

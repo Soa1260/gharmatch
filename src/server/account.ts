@@ -102,9 +102,10 @@ export async function fileReport(db: Db, limiter: RateLimiter, actor: Actor | nu
   const urgent = severity !== "MEDIUM";
   const snapshot = await buildSnapshot(db, user.id, input.targetType, input.targetId);
   let id: string;
+  let createdAt: Date;
   try {
-    ({ id } = await db.report.create({
-      select: { id: true },
+    ({ id, createdAt } = await db.report.create({
+      select: { id: true, createdAt: true },
       data: {
         reporterId: user.id,
         targetType: input.targetType,
@@ -124,7 +125,7 @@ export async function fileReport(db: Db, limiter: RateLimiter, actor: Actor | nu
   }
 
   const held = await holdIfNeeded(db, user.id, input, urgent);
-  return { id, category: input.category, severity, targetType: input.targetType, held };
+  return { id, createdAt, category: input.category, severity, targetType: input.targetType, held };
 }
 
 /** Pauses the reported listing or search while a person looks at it, where the rules above call for that. True if it did. */

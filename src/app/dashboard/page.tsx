@@ -16,7 +16,7 @@ import { mapsOpenUrl } from "@/lib/location";
 import { IST } from "@/lib/time";
 import { getContactsForInterest, getLocationForInterest, type Contact, type ExactLocation } from "@/server/contacts";
 import { getDb } from "@/server/db";
-import { listAppealable } from "@/server/incidents";
+import { listAppealable, quietHolds } from "@/server/incidents";
 import { getAgreedRules, listMyInterests } from "@/server/interests";
 import type { AgreedRules } from "@/server/matchSnapshot";
 import { listMine } from "@/server/listings";
@@ -88,7 +88,10 @@ export default async function Dashboard() {
         if (a) agreedRules.set(i.id, a);
       }),
   );
-  const [visits, appealable] = await Promise.all([listVisits(db, actor), listAppealable(db, actor)]);
+  const [visits, appealable, quiet] = await Promise.all([listVisits(db, actor), listAppealable(db, actor), quietHolds(db, actor)]);
+  // A hold from a report still in its quiet period is shown as things were before it (see quietPeriod.ts).
+  const shownListings = listings.map((l) => (l.flagged && quiet.has(l.id) ? { ...l, ...quiet.get(l.id)! } : l));
+  const shownSearches = searches.map((s) => (s.flagged && quiet.has(s.id) ? { ...s, ...quiet.get(s.id)! } : s));
   const fmtWhen = (dt: Date) => dt.toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: IST });
   const womenInvolved = searches.some((s) => s.occupantGroup !== "MEN");
   const row = "flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5";
@@ -241,8 +244,8 @@ export default async function Dashboard() {
         <section className="mt-16">
           <h2 className="index">Your homes</h2>
           <ul className="mt-4 space-y-3">
-            {listings.length === 0 ? <li className="text-sm text-faint">No homes yet.</li> : null}
-            {listings.map((l) => {
+            {shownListings.length === 0 ? <li className="text-sm text-faint">No homes yet.</li> : null}
+            {shownListings.map((l) => {
               const daysLeft = daysUntil(l.expiresAt);
               const needsConfirm = l.status === "EXPIRED" || (l.status === "ACTIVE" && daysLeft <= 5);
               return (
@@ -268,8 +271,8 @@ export default async function Dashboard() {
         <section className="mt-16">
           <h2 className="index">Your searches</h2>
           <ul className="mt-4 space-y-3">
-            {searches.length === 0 ? <li className="text-sm text-faint">No searches yet.</li> : null}
-            {searches.map((s) => (
+            {shownSearches.length === 0 ? <li className="text-sm text-faint">No searches yet.</li> : null}
+            {shownSearches.map((s) => (
               <li key={s.id} className={row}>
                 <p className="font-display text-lg font-semibold tracking-tight">{s.areas.slice(0, 3).join(", ")} <span className="font-mono text-xs font-normal text-faint">up to {inr(s.budgetMax)} · {s.status.toLowerCase()}{s.flagged ? " · under review" : ""}</span></p>
                 <div className="flex gap-2">

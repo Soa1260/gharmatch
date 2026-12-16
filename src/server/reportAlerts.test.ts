@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ADVISORY_BATCH, ADVISORY_EVERY_DAYS } from "@/lib/advisory";
 import { createTestDb, makeUser, validListing } from "@/test/testDb";
 import { fileReport } from "./account";
-import { sendDueAdvisories } from "./advisory";
 import type { Db } from "./db";
 import { createListing } from "./listings";
 import { SkippedNotifier, type Notifier } from "./notify";
@@ -59,7 +57,7 @@ describe("a report of impersonation or a private image", () => {
 
     const [team, receipt] = mail.sent;
     expect(team?.to).toBe("team@example.test");
-    expect(team?.subject).toMatch(/^URGENT: /);
+    expect(team?.subject).toMatch(/^Urgent: /);
     expect(team?.text).toMatch(/within 2 hours/);
     expect(team?.text).toContain(filed.id);
     expect(receipt?.to).toBe(await emailOf(reporter.id));
@@ -83,7 +81,7 @@ describe("report alerts", () => {
     const { reporter, filed } = await reportedHome("OTHER");
     const mail = mailbox();
     await sendReportAlerts(db, mail.notifier, filed, reporter.id, ["team@example.test"]);
-    expect(mail.sent[0]?.subject).not.toMatch(/URGENT/);
+    expect(mail.sent[0]?.subject).not.toMatch(/Urgent/);
     expect(mail.sent[0]?.text).toMatch(/7 days/);
   });
 
@@ -100,50 +98,5 @@ describe("report alerts", () => {
     expect(alertsAreOn(mailbox().notifier, [])).toBe(false);
     expect(alertsAreOn(mailbox().notifier, ["team@example.test"])).toBe(true);
     expect(timeLimit("UNAUTHORIZED_ENTRY", "CRITICAL")).toMatch(/36 hours/);
-  });
-});
-
-describe("the three-month reminder", () => {
-  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
-  const agreed = async (days: number, status: "ACTIVE" | "BANNED" = "ACTIVE") => {
-    const user = await makeUser(db, { status });
-    await db.user.update({ where: { id: user.id }, data: { onboarded: true, termsAcceptedAt: daysAgo(days) } });
-    return emailOf(user.id);
-  };
-
-  it("sends nothing unless switched on and email works, and records nothing", async () => {
-    await agreed(200);
-    expect(await sendDueAdvisories(db, mailbox().notifier, new Date(), false)).toBe(0);
-    expect(await sendDueAdvisories(db, new SkippedNotifier(), new Date(), true)).toBe(0);
-    expect(await db.auditLog.count({ where: { action: "USER_ADVISORY_SENT" } })).toBe(0);
-  });
-
-  it("reaches people who are due, once per period, and tries a failed one again", async () => {
-    await db.user.updateMany({ data: { termsAcceptedAt: new Date() } });
-    const due = await agreed(ADVISORY_EVERY_DAYS + 1);
-    const unlucky = await agreed(ADVISORY_EVERY_DAYS + 5);
-    const fresh = await agreed(10);
-    const banned = await agreed(200, "BANNED");
-
-    const first = mailbox(unlucky);
-    expect(await sendDueAdvisories(db, first.notifier, new Date(), true)).toBe(1);
-    expect(first.sent.map((m) => m.to)).toEqual([due]);
-    expect(first.sent[0]?.text).toMatch(/suspend or end your account/);
-
-    const second = mailbox();
-    expect(await sendDueAdvisories(db, second.notifier, new Date(), true)).toBe(1);
-    expect(second.sent.map((m) => m.to)).toEqual([unlucky]);
-    expect(second.sent.map((m) => m.to)).not.toContain(fresh);
-    expect(second.sent.map((m) => m.to)).not.toContain(banned);
-
-    const later = mailbox();
-    await sendDueAdvisories(db, later.notifier, new Date(Date.now() + (ADVISORY_EVERY_DAYS + 1) * 86_400_000), true);
-    expect(later.sent.map((m) => m.to)).toEqual(expect.arrayContaining([due, unlucky]));
-  });
-
-  it("sends no more than one batch in a run", async () => {
-    await db.user.updateMany({ data: { termsAcceptedAt: new Date() } });
-    for (let i = 0; i < ADVISORY_BATCH + 3; i++) await agreed(300);
-    expect(await sendDueAdvisories(db, mailbox().notifier, new Date(), true)).toBe(ADVISORY_BATCH);
   });
 });

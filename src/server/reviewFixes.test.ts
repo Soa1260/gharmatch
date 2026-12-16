@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { parseCoordinates } from "@/lib/location";
 import { visitIcs } from "@/lib/ics";
 import { indiaStamp, startOfIndiaDay, todayInIndia } from "@/lib/time";
-import { createTestDb, makeUser, validListing, validRequirement } from "@/test/testDb";
+import { createTestDb, pastQuietPeriod, makeUser, validListing, validRequirement } from "@/test/testDb";
 import { blockUser, fileReport } from "./account";
 import type { Db } from "./db";
 import { deleteAccount } from "./deletion";
@@ -189,6 +189,7 @@ describe("an accepted appeal", () => {
     const file = async () => fileReport(db, limiter, await makeUser(db, { isTenant: true }), { targetType: "LISTING", targetId: home.id, category: "IMPERSONATION_PRIVATE_IMAGE" });
     const first = await file();
     if (second) await file();
+    await pastQuietPeriod(db, first.id);
     await fileAppeal(db, landlord, { reportId: first.id, message: "This report is mistaken, please look again." });
     const appeal = await db.appeal.findFirstOrThrow({ where: { reportId: first.id } });
     const { admin, admins } = await adminUser();

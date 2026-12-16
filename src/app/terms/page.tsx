@@ -81,6 +81,7 @@ export default function Terms() {
 
       <h2>8. Moderation and updates</h2>
       <p><strong>If you break the rules.</strong> If you break these Terms, the Privacy Policy or the law, we may remove your content and suspend or end your access, you may face penalties under the law that applies, and where the law requires it we must report an offence to the authorities, including one under the Protection of Children from Sexual Offences Act, 2012. We remind users of this at least once every three months.</p>
+      <p><strong>Emails.</strong> By using Gharmatch you agree to receive the service emails described in section 4 of the <Link href="/privacy">Privacy Policy</Link> at the address you sign in with. To protect a person who files a safety report, we may wait 30 to 50 minutes before telling the person reported, by email or on their dashboard, and we may skip or delay emails to stay within our email provider’s daily limits. An email is a convenience, not a guarantee: check your dashboard for the latest. Gharmatch will never ask you by email for a password, a one-time code, a payment or a deposit.</p>
       <p>We may hold, edit or remove content, and suspend or end accounts, to keep the platform safe and lawful, including after a report. We may update these Terms as the project changes, including if it grows beyond free hosting, and will show the date of the latest revision at the top. When the Terms change in a way that matters, we will ask you to agree again before you continue.</p>
 
       <h2 id="grievance">9. Grievance Officer</h2>
