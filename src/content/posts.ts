@@ -6,6 +6,53 @@ import type { Post } from "@/lib/blog";
  */
 export const posts: Post[] = [
   {
+    slug: "emails-from-gharmatch",
+    title: "Gharmatch now sends you emails",
+    date: "2026-12-17",
+    tag: "Update",
+    summary: "You no longer have to keep checking your dashboard. We now email you when something needs you, such as new interest in your home or an accepted request.",
+    keyPoints: [
+      "Get an email when someone is interested in your home, or a landlord invites you.",
+      "Get an email when your request is accepted, or a confirmed visit is cancelled.",
+      "Safety reports and appeals you file get a receipt and a decision by email.",
+      "Emails go only to the address you sign in with. There is nothing to subscribe to.",
+      "The Terms and Privacy Policy now describe these emails. You do not need to agree again.",
+    ],
+    sections: [
+      {
+        id: "what-we-send",
+        heading: "What we send",
+        body: [
+          { type: "p", text: "These are **service emails** about your own use of Gharmatch, not newsletters or offers. You get one when:" },
+          { type: "list", items: [
+            "Someone sends interest in your home, or a landlord invites you to look at one",
+            "A request or invitation you sent is accepted",
+            "A visit that had been confirmed is cancelled, so nobody travels for it",
+            "You file a safety report, and when a person has reviewed it",
+            "You file an appeal, and when it is decided",
+            "A listing of yours is taken off the site while it is looked into",
+          ] },
+          { type: "p", text: "We do not email when a request is declined. You will see that on your dashboard." },
+        ],
+      },
+      {
+        id: "a-quiet-inbox",
+        heading: "A quiet inbox",
+        body: [
+          { type: "p", text: "To keep your inbox calm, you get **at most one** email about new interest or invitations **every three hours**. The rest wait on your dashboard." },
+          { type: "p", text: "We send a limited number of emails each day, so on a busy day some may be skipped, and an email can be delayed or land in spam. **Your dashboard always shows the latest**, so please do not rely on email alone." },
+        ],
+      },
+      {
+        id: "policy-update",
+        heading: "Terms and Privacy Policy",
+        body: [
+          { type: "p", text: "The Privacy Policy has a new section, **Emails we send**, and the Terms explain that you will receive these emails at the address you sign in with. Nothing else changed, so **you will not be asked to agree again**." },
+        ],
+      },
+    ],
+  },
+  {
     slug: "rooms-in-shared-flats",
     title: "New: rooms in shared flats",
     date: "2026-11-28",
